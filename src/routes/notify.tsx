@@ -140,8 +140,8 @@ function NotifyInner() {
       <main className="mx-auto max-w-3xl px-6 py-10">
         <h1 className="font-display text-3xl">NotifyMe</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Get a curated 12-pane reel of African art tuned to your taste. We send it in-app first;
-          email is the backup.
+          Get a curated 12-pane reel of African art tuned to your taste. Your next reel is waiting
+          in the app each time one is due. Email delivery is not switched on yet.
         </p>
 
         <section className="mt-8 space-y-6 rounded-lg border border-border bg-card p-6">

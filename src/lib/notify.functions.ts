@@ -199,7 +199,37 @@ export const getUndeliveredReel = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    return { reelId: data?.id ?? null };
+    if (data?.id) return { reelId: data.id };
+
+    // Honour "Reels per week". Nothing else schedules reels, so the next one is prepared here,
+    // when the member opens the site and their chosen interval has passed since the last reel.
+    try {
+      const admin = await __get_admin();
+      const { data: prefs } = await admin
+        .from("notify_preferences")
+        .select("enabled, frequency_per_week")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (prefs?.enabled) {
+        const { data: last } = await admin
+          .from("notify_reels")
+          .select("created_at")
+          .eq("user_id", context.userId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const perWeek = Math.max(1, Number(prefs.frequency_per_week) || 1);
+        const gapMs = (7 * 24 * 60 * 60 * 1000) / perWeek;
+        const lastAt = last?.created_at ? new Date(last.created_at).getTime() : 0;
+        if (!lastAt || Date.now() - lastAt >= gapMs) {
+          const id = await generateReelForUser(context.userId);
+          if (id) return { reelId: id };
+        }
+      }
+    } catch {
+      /* a reel that could not be prepared must never break the page */
+    }
+    return { reelId: null };
   });
 
 // ---------- generator (admin or service-role contexts) ----------
