@@ -116,14 +116,14 @@ function PieceDetailPage() {
               label="Price"
               value={p.price != null && Number(p.price) > 0 ? priceWithEquivalent(Number(p.price), p.currency, live.usdToNgn) : "On request"}
             />
-            <Row label="Views" value={String(p.view_count ?? 0)} />
+            <Row label="Views" value={String(p.view_count ?? 0)} live />
             <Row
               label="Date loaded"
-              value={p.created_at ? new Date(p.created_at).toLocaleDateString() : "—"}
+              value={plainDate(p.created_at)}
             />
             <Row
               label="Last updated"
-              value={p.updated_at ? new Date(p.updated_at).toLocaleDateString() : "—"}
+              value={plainDate(p.updated_at)}
             />
             <Row label="Source" value={p.content_source} />
           </dl>
@@ -259,11 +259,23 @@ function PieceDetailPage() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+// `live` marks a value that can change between the page being prepared and being shown (the view count),
+// so a one-view difference is accepted quietly instead of being treated as a page error.
+function Row({ label, value, live }: { label: string; value: string; live?: boolean }) {
   return (
     <div>
       <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 font-medium">{value}</dd>
+      <dd className="mt-0.5 font-medium" suppressHydrationWarning={live || undefined}>{value}</dd>
     </div>
   );
+}
+
+// One date format for every reader and every device ("18 Nov 2026"), so the page reads the same
+// wherever it is prepared and the day never shifts with the reader's time zone.
+function plainDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
