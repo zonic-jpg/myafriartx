@@ -1,3 +1,4 @@
+import { mediumKey, mediumLabel, mediumMatches } from "@/lib/mediums";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -653,7 +654,7 @@ function Landing() {
           kind: "piece",
           code,
           title: a.title,
-          detail: [a.artist?.name, a.medium, a.year, a.artist?.country, price]
+          detail: [a.artist?.name, mediumLabel(a.medium), a.year, a.artist?.country, price]
             .filter(Boolean)
             .join(" · "),
         });
@@ -697,10 +698,10 @@ function Landing() {
       ...set(artworks.map((a) => a.medium)),
       ...set(catalogueArtists.map((ca) => ca.primary_medium)),
     ]) {
-      const key = value.toLowerCase();
-      if (mediumKeys.has(key)) continue;
+      const key = mediumKey(value);
+      if (!key || mediumKeys.has(key)) continue;
       mediumKeys.add(key);
-      mergedMediums.push(value);
+      mergedMediums.push(mediumLabel(value));
     }
     return {
       countries: mergedCountries,
@@ -735,7 +736,7 @@ function Landing() {
       return true;
     };
     const artworkMatches = (a: ArtworkRow) => {
-      if (!selectedMatches(filters.mediums, a.medium)) return false;
+      if (!mediumMatches(filters.mediums, a.medium)) return false;
       if (filters.ageRange) {
         const y = a.year ? parseInt(String(a.year).trim().slice(0, 4), 10) : NaN;
         if (!Number.isFinite(y)) return false;
@@ -794,7 +795,7 @@ function Landing() {
       return true;
     };
     const artworkMatches = (a: ArtworkRow) => {
-      if (!selectedMatches(filters.mediums, a.medium)) return false;
+      if (!mediumMatches(filters.mediums, a.medium)) return false;
       if (filters.ageRange) {
         const y = a.year ? parseInt(String(a.year).trim().slice(0, 4), 10) : NaN;
         if (!Number.isFinite(y)) return false;
@@ -835,7 +836,7 @@ function Landing() {
       for (const ca of catalogueArtists) {
         if (map.has(ca.id)) continue;
         if (!artistMatches(ca)) continue;
-        if (!selectedMatches(filters.mediums, ca.primary_medium)) continue;
+        if (!mediumMatches(filters.mediums, ca.primary_medium)) continue;
         if (q && !ca.name.toLowerCase().includes(q)) continue;
         map.set(ca.id, {
           artist: {
@@ -1816,7 +1817,7 @@ function ArtworkCard({ artwork }: { artwork: ArtworkRow }) {
           {artwork.artist?.country ? ` · ${artwork.artist.country}` : ""}
         </p>
         <div className="mt-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
-          <span>{artwork.medium}</span>
+          <span>{mediumLabel(artwork.medium)}</span>
           {price && <span className="text-foreground">{price}</span>}
         </div>
         {isAdmin && artwork.short_code && (

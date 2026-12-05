@@ -50,6 +50,8 @@ import { ArtistCsvImport } from "@/components/admin/ArtistCsvImport";
 import { DemoListingsPanel } from "@/components/admin/DemoListingsPanel";
 import { BatchUploadAdmin } from "@/components/admin/BatchUploadAdmin";
 import { SubmissionsAdmin } from "@/components/admin/SubmissionsAdmin";
+import { EnquiriesAdmin } from "@/components/admin/EnquiriesAdmin";
+import { MEDIA_VALUES, mediumLabel } from "@/lib/mediums";
 import { EventsAdmin } from "@/components/admin/EventsAdmin";
 import { seedOutreachArtists } from "@/lib/outreach-artists";
 import { publicMessage } from "@/lib/public-message";
@@ -63,7 +65,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const MEDIA = ["oil", "watercolor", "pastel", "sculpture", "photograph", "print", "mixed_media"];
+const MEDIA = MEDIA_VALUES;
 
 function Admin() {
   const navigate = useNavigate();
@@ -172,6 +174,7 @@ function NoAdminAccess({ email, owner }: { email: string | null; owner: boolean 
 
 type Tab =
   | "submissions"
+  | "enquiries"
   | "letters"
   | "intake"
   | "studio"
@@ -199,7 +202,7 @@ type Tab =
   | "approvals";
 
 const TAB_IDS: Tab[] = [
-  "submissions", "letters", "intake", "studio", "settings", "artworks", "artists", "styles", "renders",
+  "submissions", "enquiries", "letters", "intake", "studio", "settings", "artworks", "artists", "styles", "renders",
   "panes", "events", "media", "allocation", "lookup", "transactions", "analytics", "brokerage",
   "buyback", "certificates", "collateral", "auctions", "kyc", "disputes", "pricing", "payouts", "approvals",
 ];
@@ -296,6 +299,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
         ) : (
           <div className="py-6">
             {tab === "submissions" && <SubmissionsAdmin />}
+            {tab === "enquiries" && <EnquiriesAdmin />}
             {tab === "letters" && <LetterStudioAdmin />}
             {tab === "intake" && data && (
               <BatchUploadAdmin
@@ -811,7 +815,7 @@ function ArtworksAdmin({
                   )}
                 </div>
                 <div className="truncate text-xs text-muted-foreground">
-                  {artist?.name ?? "Unknown"} · {a.medium} · {a.lifecycle_status ?? "in_catalogue"}{" "}
+                  {artist?.name ?? "Unknown"} · {mediumLabel(a.medium)} · {a.lifecycle_status ?? "in_catalogue"}{" "}
                   · views {a.view_count ?? 0}
                 </div>
                 <div className="mt-2 flex justify-between text-xs">
@@ -849,7 +853,7 @@ function ArtworksAdmin({
               >
                 {MEDIA.map((m) => (
                   <option key={m} value={m}>
-                    {m}
+                    {mediumLabel(m)}
                   </option>
                 ))}
               </select>

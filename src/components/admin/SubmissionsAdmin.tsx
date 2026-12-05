@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { callAdminBridge, type ArtworkSubmission } from "@/lib/admin-bridge";
 import { publicMessage } from "@/lib/public-message";
-import { SUBMISSION_MEDIA } from "@/lib/submissions";
+import { mediumLabel as sharedMediumLabel } from "@/lib/mediums";
 
 type Filter = "pending" | "approved" | "rejected" | "all";
 
@@ -16,7 +16,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 ];
 
 function mediumLabel(value: string | null) {
-  return SUBMISSION_MEDIA.find((m) => m.value === value)?.label ?? value ?? "—";
+  return sharedMediumLabel(value) || "—";
 }
 
 function when(iso: string) {
@@ -179,6 +179,17 @@ export function SubmissionsAdmin() {
                         : "Price on request"}
                     </dd>
                   </div>
+                  {item.artist_link && /^https?:\/\//i.test(item.artist_link) && (
+                    <div className="col-span-2">
+                      <dt className="sr-only">Page about the artist</dt>
+                      <dd className="break-all">
+                        Artist page (check it before approving; it goes on the artist profile):{" "}
+                        <a href={item.artist_link} target="_blank" rel="noreferrer noopener nofollow" className="underline underline-offset-2">
+                          {item.artist_link}
+                        </a>
+                      </dd>
+                    </div>
+                  )}
                 </dl>
                 {item.context && (
                   <p className="line-clamp-4 text-xs text-muted-foreground">{item.context}</p>

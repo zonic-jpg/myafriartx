@@ -7,18 +7,10 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { publicMessage } from "@/lib/public-message";
+import { MEDIA } from "@/lib/mediums";
 
-export const SUBMISSION_MEDIA = [
-  { value: "oil", label: "Oil" },
-  { value: "acrylic", label: "Acrylic" },
-  { value: "watercolor", label: "Watercolour" },
-  { value: "pastel", label: "Pastel" },
-  { value: "drawing", label: "Drawing" },
-  { value: "print", label: "Print" },
-  { value: "photograph", label: "Photography" },
-  { value: "sculpture", label: "Sculpture" },
-  { value: "mixed_media", label: "Mixed media" },
-] as const;
+/** The submission form offers the same mediums as the rest of the site. */
+export const SUBMISSION_MEDIA = MEDIA;
 
 export const SUBMISSION_CURRENCIES = ["USD", "NGN", "GBP", "EUR", "ZAR", "GHS", "KES"];
 
@@ -34,6 +26,8 @@ export type SubmissionDraft = {
   depthCm: string;
   yearCreated: string;
   countryOfOrigin: string;
+  /** Optional web page about the artist (Wikipedia, own website, portfolio). Shown on the artist profile once approved. */
+  artistLink?: string;
   priceAmount: string;
   priceCurrency: string;
   context: string;
@@ -85,6 +79,28 @@ export async function extractPalette(dataUrl: string, count = 5): Promise<string
   return picked.map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`);
 }
 
+/**
+ * Tidies what the artist typed into a full web address, or says why it cannot be used.
+ * "www.example.com/me" becomes "https://www.example.com/me". An email address is refused:
+ * this link is shown in public on the artist profile.
+ */
+export function cleanArtistLink(raw: string | null | undefined): { url: string | null; error?: string } {
+  const text = String(raw ?? "").trim();
+  if (!text) return { url: null };
+  if (/^mailto:/i.test(text) || /^[^\s/:]+@[^\s/]+$/.test(text)) {
+    return { url: null, error: "That is an email address. Add a web page instead, such as your website or Wikipedia page." };
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(text) && !/^https?:\/\//i.test(text)) {
+    return { url: null, error: "Use a web address that starts with https://" };
+  }
+  const url = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+  if (url.length > 300) return { url: null, error: "That link is too long. Use the short address of the page." };
+  if (!/^https?:\/\/[^\s/@]+\.[^\s/@]+(\/\S*)?$/i.test(url)) {
+    return { url: null, error: "That does not look like a web address. Example: https://en.wikipedia.org/wiki/Your_Name" };
+  }
+  return { url };
+}
+
 const numeric = (value: string) => {
   const parsed = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
@@ -112,7 +128,12 @@ export function validateSubmission(draft: SubmissionDraft, image: string | null)
   }
   if (!draft.yearCreated.trim()) errors.yearCreated = "Add the year the work was made.";
   else if (!/^\d{4}$/.test(draft.yearCreated.trim())) errors.yearCreated = "Use a four-digit year.";
+  else if (Number(draft.yearCreated) > new Date().getFullYear()) errors.yearCreated = "That year has not happened yet.";
+  else if (Number(draft.yearCreated) < 1000) errors.yearCreated = "Check the year: it looks too early.";
   if (!draft.countryOfOrigin.trim()) errors.countryOfOrigin = "Add the country of origin.";
+  else if (/\d/.test(draft.countryOfOrigin) || !/\p{L}{2,}/u.test(draft.countryOfOrigin)) errors.countryOfOrigin = "Type the country's name, for example Nigeria.";
+  const link = cleanArtistLink(draft.artistLink);
+  if (link.error) errors.artistLink = link.error;
   if (draft.priceAmount.trim() && !numeric(draft.priceAmount)) {
     errors.priceAmount = "Enter a number, or leave price blank.";
   }
@@ -168,6 +189,7 @@ export async function submitArtwork(draft: SubmissionDraft, imageDataUrl: string
       size_text: sizeText(draft),
       year_created: draft.yearCreated.trim() || null,
       country_of_origin: draft.countryOfOrigin.trim() || null,
+      artist_link: cleanArtistLink(draft.artistLink).url,
       price_amount: numeric(draft.priceAmount),
       price_currency: draft.priceCurrency || "USD",
       context: draft.context.trim(),

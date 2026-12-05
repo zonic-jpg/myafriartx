@@ -112,8 +112,8 @@ function ArtistDetailPage() {
               <a
                 href={website}
                 target="_blank"
-                rel="noreferrer noopener"
-                className="inline-block text-sm underline underline-offset-4"
+                rel="noreferrer noopener nofollow ugc"
+                className="inline-block break-all text-sm underline underline-offset-4"
               >
                 {a.website}
               </a>

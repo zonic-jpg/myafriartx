@@ -1,3 +1,4 @@
+import { MEDIA as SHARED_MEDIA, mediumKey } from "@/lib/mediums";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,15 +18,7 @@ export const Route = createFileRoute("/studio")({
   component: Studio,
 });
 
-const MEDIA = [
-  { v: "oil", l: "Oil paintings" },
-  { v: "watercolor", l: "Watercolour" },
-  { v: "pastel", l: "Pastels" },
-  { v: "sculpture", l: "Sculpture" },
-  { v: "photograph", l: "Photography" },
-  { v: "print", l: "Prints" },
-  { v: "mixed_media", l: "Mixed media" },
-];
+const MEDIA = SHARED_MEDIA.map((m) => ({ v: m.value as string, l: m.label as string }));
 
 function Studio() {
   const navigate = useNavigate();
@@ -304,11 +297,7 @@ function StudioInner() {
       // but the mock/editorial catalogue stores display labels ("Oil",
       // "Mixed media"). Without normalizing, selecting any medium chip
       // matched nothing against mock data and the whole list emptied out.
-      const normalized = String(a.medium ?? "")
-        .trim()
-        .toLowerCase()
-        .replace(/[\s-]+/g, "_");
-      return media.includes(normalized);
+      return media.includes(mediumKey(a.medium));
     });
   const pageCount = Math.max(1, Math.ceil(artworks.length / PAGE_SIZE));
   const safePage = Math.min(pickerPage, pageCount - 1);

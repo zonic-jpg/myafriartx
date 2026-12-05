@@ -74,6 +74,7 @@ export type ArtworkSubmission = {
   size_text: string | null;
   year_created: string | null;
   country_of_origin: string | null;
+  artist_link?: string | null;
   price_amount: number | null;
   price_currency: string | null;
   context: string | null;
@@ -84,6 +85,22 @@ export type ArtworkSubmission = {
   reviewed_by: string | null;
   artwork_id: string | null;
   created_at: string;
+};
+
+export type PriceEnquiry = {
+  id: string;
+  artwork_id: string;
+  buyer_email: string | null;
+  message: string;
+  status: "new" | "answered" | "closed";
+  reply: string | null;
+  created_at: string;
+  answered_at: string | null;
+  answered_by: string | null;
+  artwork: { title: string; short_code: string | null; image_url: string | null } | null;
+  artist_name: string | null;
+  artist_contact: string | null;
+  artist_website: string | null;
 };
 
 export type SentLetter = {

@@ -41,7 +41,22 @@ const MEDIA_ENUM = [
   "mixed_media",
   "acrylic",
   "drawing",
+  "ink",
+  "painting",
+  "digital",
+  "ceramic",
+  "textile",
+  "mosaic",
+  "installation",
+  "performance",
 ];
+
+// A page about the artist, typed by the artist on the submission form. Only a plain web address is ever
+// copied to the public artist profile: never an email address, never anything that is not http(s).
+function safeArtistLink(value) {
+  const text = String(value || "").trim();
+  return text.length <= 300 && /^https?:\/\/[^\s/@]+\.[^\s/@]+(\/\S*)?$/i.test(text) ? text : null;
+}
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -219,21 +234,31 @@ async function approveSubmission(admin, submission, actorEmail, note) {
 
   const artistName = String(submission.artist_name || "").trim() || "Unattributed artist";
   let artistId = null;
-  const { data: existingArtist } = await admin
-    .from("artists")
-    .select("id")
-    .ilike("name", artistName)
-    .limit(1)
-    .maybeSingle();
+  const artistLink = safeArtistLink(submission.artist_link);
+  // Match the name exactly (any letter case). % and _ are escaped so a name made of wildcards cannot match another artist.
+  // (* is a wildcard in this query language and cannot be escaped, so a name containing it is never matched to an existing artist.)
+  const { data: existingArtist } = artistName.includes("*")
+    ? { data: null }
+    : await admin
+        .from("artists")
+        .select("id, website")
+        .ilike("name", artistName.replace(/[\\%_]/g, "\\$&"))
+        .limit(1)
+        .maybeSingle();
 
   if (existingArtist) {
     artistId = existingArtist.id;
+    // Fill an empty link only. A link already on the profile is never replaced from a submission.
+    if (artistLink && !String(existingArtist.website || "").trim()) {
+      await admin.from("artists").update({ website: artistLink }).eq("id", artistId);
+    }
   } else {
     const { data: createdArtist } = await admin
       .from("artists")
       .insert({
         name: artistName,
         country: submission.country_of_origin || null,
+        website: artistLink,
         content_source: "live",
       })
       .select("id")
@@ -546,6 +571,58 @@ export async function handler(event) {
           .eq("id", id);
         if (rejectError) throw new Error(rejectError.message);
         return respond(200, { ok: true, status: "rejected" });
+      }
+
+      case "enquiries.list": {
+        let query = admin
+          .from("price_enquiries")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(200);
+        if (body.status && body.status !== "all") query = query.eq("status", String(body.status));
+        const { data, error } = await query;
+        if (error) throw new Error(error.message);
+        const rows = data ?? [];
+        const workIds = [...new Set(rows.map((r) => r.artwork_id).filter(Boolean))];
+        const works = workIds.length
+          ? ((await admin.from("artworks").select("id,title,short_code,image_url,submission_id,artist_id").in("id", workIds)).data ?? [])
+          : [];
+        const subIds = [...new Set(works.map((w) => w.submission_id).filter(Boolean))];
+        const subs = subIds.length
+          ? ((await admin.from("artwork_submissions").select("id,submitter_email,artist_name").in("id", subIds)).data ?? [])
+          : [];
+        const artistIds = [...new Set(works.map((w) => w.artist_id).filter(Boolean))];
+        const artists = artistIds.length
+          ? ((await admin.from("artists").select("id,name,website").in("id", artistIds)).data ?? [])
+          : [];
+        return respond(200, {
+          enquiries: rows.map((r) => {
+            const w = works.find((x) => x.id === r.artwork_id) || null;
+            const s = w ? subs.find((x) => x.id === w.submission_id) : null;
+            const a = w ? artists.find((x) => x.id === w.artist_id) : null;
+            return {
+              ...r,
+              artwork: w ? { title: w.title, short_code: w.short_code, image_url: w.image_url } : null,
+              artist_name: a?.name ?? s?.artist_name ?? null,
+              artist_contact: s?.submitter_email ?? null,
+              artist_website: a?.website ?? null,
+            };
+          }),
+        });
+      }
+
+      case "enquiries.answer": {
+        const id = String(body.id || "");
+        if (!id) return respond(400, { error: "id required" });
+        const close = body.status === "closed";
+        const reply = String(body.reply || "").trim().slice(0, 2000);
+        if (!close && reply.length < 2) return respond(400, { error: "Write the reply the buyer will see." });
+        const patch = { status: close ? "closed" : "answered", answered_at: new Date().toISOString(), answered_by: actor.email };
+        if (reply) patch.reply = reply;
+        const { data: saved, error } = await admin.from("price_enquiries").update(patch).eq("id", id).select("id");
+        if (error) throw new Error(error.message);
+        if (!saved || !saved.length) return respond(404, { error: "That enquiry was not found." });
+        return respond(200, { ok: true, status: patch.status });
       }
 
       case "batch.submit": {

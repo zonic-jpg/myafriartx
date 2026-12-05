@@ -10,6 +10,7 @@ import {
   extractPalette,
   validateSubmission,
   type SubmissionDraft,
+  cleanArtistLink,
 } from "@/lib/submissions";
 import { publicMessage } from "@/lib/public-message";
 import { SiteNav } from "@/components/SiteNav";
@@ -32,6 +33,7 @@ const EMPTY: SubmissionDraft = {
   depthCm: "",
   yearCreated: "",
   countryOfOrigin: "",
+  artistLink: "",
   priceAmount: "",
   priceCurrency: "USD",
   context: "",
@@ -121,7 +123,7 @@ function SubmitPage() {
 
   const stepErrors: Record<number, string[]> = {
     0: ["image"],
-    1: ["artistName", "title", "size", "yearCreated", "countryOfOrigin", "priceAmount", "submitterEmail"],
+    1: ["artistName", "title", "size", "yearCreated", "countryOfOrigin", "priceAmount", "submitterEmail", "artistLink"],
     2: ["context"],
     3: [],
   };
@@ -424,6 +426,9 @@ function SubmitPage() {
                     inputMode="decimal"
                   />
                 </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Leave it blank and buyers see "Price on request" with a button to ask. Their questions come to you through the MyAfriArt team.
+                </p>
                 <FieldError message={show("priceAmount")} />
               </div>
               <div className="sm:col-span-2">
@@ -436,6 +441,25 @@ function SubmitPage() {
                   inputMode="email"
                 />
                 <FieldError message={show("submitterEmail")} />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={label} htmlFor="artistLink">A page about the artist (optional)</label>
+                <input
+                  id="artistLink"
+                  className={input}
+                  value={draft.artistLink ?? ""}
+                  onChange={(e) => set({ artistLink: e.target.value })}
+                  placeholder="https://en.wikipedia.org/wiki/Your_Name, your website or online portfolio"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={300}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  A web page, not an email address. Once the work is approved, this link is shown on the artist profile.
+                </p>
+                <FieldError message={show("artistLink")} />
               </div>
             </div>
           )}
@@ -499,6 +523,12 @@ function SubmitPage() {
                     {draft.priceAmount ? `${draft.priceCurrency} ${draft.priceAmount}` : "On request"}
                   </dd>
                 </div>
+                {cleanArtistLink(draft.artistLink).url && (
+                  <div className="col-span-2">
+                    <dt className={label}>Page about the artist</dt>
+                    <dd className="break-all">{cleanArtistLink(draft.artistLink).url}</dd>
+                  </div>
+                )}
                 <div className="col-span-2">
                   <dt className={label}>Context</dt>
                   <dd className="whitespace-pre-line text-muted-foreground">{draft.context}</dd>

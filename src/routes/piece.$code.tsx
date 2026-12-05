@@ -10,6 +10,8 @@ import { EnlargeableImage } from "@/components/EnlargeableImage";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { SiteNav } from "@/components/SiteNav";
 import { priceWithEquivalent, useLiveUsdToNgn } from "@/lib/currency";
+import { mediumLabel } from "@/lib/mediums";
+import { PriceEnquiry } from "@/components/PriceEnquiry";
 
 const pieceQuery = (code: string) =>
   queryOptions({
@@ -108,11 +110,11 @@ function PieceDetailPage() {
           </div>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <Row label="Status" value={p.lifecycle_status === "sold" ? "Sold" : p.lifecycle_status === "in_catalogue" ? "Available" : String(p.lifecycle_status ?? "—").replace(/_/g, " ")} />
-            <Row label="Medium" value={p.medium} />
+            <Row label="Medium" value={mediumLabel(p.medium) || "—"} />
             <Row label="Year" value={p.year ?? "—"} />
             <Row
               label="Price"
-              value={p.price != null ? priceWithEquivalent(Number(p.price), p.currency, live.usdToNgn) : "—"}
+              value={p.price != null && Number(p.price) > 0 ? priceWithEquivalent(Number(p.price), p.currency, live.usdToNgn) : "On request"}
             />
             <Row label="Views" value={String(p.view_count ?? 0)} />
             <Row
@@ -167,6 +169,10 @@ function PieceDetailPage() {
                 </Link>
               )}
             </div>
+          )}
+
+          {p.lifecycle_status !== "sold" && p.content_source !== "mock" && !(p.price != null && Number(p.price) > 0) && !p.is_pledged && (
+            <PriceEnquiry artworkId={String(p.id)} title={String(p.title ?? "this work")} returnTo={`/piece/${p.short_code ?? code}`} />
           )}
 
           {p.lifecycle_status !== "sold" && p.content_source !== "mock" && p.price != null && Number(p.price) > 0 && !p.is_pledged && (
