@@ -1157,7 +1157,7 @@ function Landing() {
 
         {/* Artist call-to-action */}
         <section id="for-artists" className="mt-8 sm:mt-10" aria-labelledby="for-artists-title">
-          <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/40 p-6 shadow-xl sm:p-10">
+          <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950 p-6 shadow-xl sm:p-10">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-2xl">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-amber-400">
