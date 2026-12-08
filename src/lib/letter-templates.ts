@@ -48,11 +48,11 @@ const TEMPLATE_LIST: LetterTemplate[] = [
     blurb: "Propose a partnership or letter of support.",
     role: "partner",
     subject: (brand) => `Proposal for collaboration between ${ORG} and ${brand}`,
-    cta: "Reply to arrange a conversation about working together.",
+    cta: "Reply to arrange a video call about working together.",
     build: (brand) => [
       `On behalf of ${ORG}, I write to propose a collaboration with ${brand}. MyAfriArt exists to grow Africa's art marketplace, and your work sits squarely within that mission.`,
       `We would welcome the opportunity to work together — a formal partnership, a letter of support, or a shared programme advancing African creative enterprise. We are happy to align on terms, attribution and any governance you require.`,
-      `I would value a short conversation to explore what a partnership could look like. Please let me know a convenient time.`,
+      `I would value a short video call to explore what a collaboration could look like. Please tell me a time that suits you.`,
     ],
   },
   {

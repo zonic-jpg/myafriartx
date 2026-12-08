@@ -51,7 +51,8 @@ const T = {
   warn: "#9A6414",
   bad: "#8E2B24",
   accent: "#2F7D4F",
-  serif: '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
+  // Letters use the typeface the MyAfriArt site uses, so a letter looks like the site.
+  serif: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif',
   sans: 'ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif',
 };
 
@@ -69,9 +70,10 @@ type Letterhead = {
 };
 
 const DEFAULT_HEAD: Letterhead = {
-  address: "Plot 12, Creative Quarter,\nAbuja, FCT, Nigeria",
-  email: "partnerships@zonicme.com",
-  url: "myafriartx.netlify.app",
+  // House rules for every letter (owner, 8 Dec 2026): the full office address always appears.
+  address: "M2, Transcorp Hilton,\n1 Aguiyi Ironsi Road,\nAbuja, Nigeria",
+  email: "info@zonicme.com.ng",
+  url: "myafriart.com",
   signatory: "Olufemi Adeagbo",
   signatoryTitle: "Founder & Director",
   logoUrl: DEFAULT_LOGO,
@@ -352,7 +354,7 @@ export function LetterStudioAdmin() {
     const g = r.proprietor?.trim() ? escHtml(r.proprietor.trim()) : letterGreeting(tpl, "", eb);
     const subj = tpl.subject(eb);
     const logo = escHtml(absoluteUrl(logoSrc));
-    return `<div style="font-family:Georgia,serif;color:#171633;max-width:640px;line-height:1.6">
+    return `<div style="font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#171633;max-width:640px;line-height:1.6">
       <div style="border-bottom:1px solid #DED8C8;padding-bottom:12px">
         <img src="${logo}" alt="${escHtml(ORG)}" width="140" style="display:block;width:140px;height:auto;max-height:56px;object-fit:contain;margin-bottom:10px" />
         <div style="font-size:19px;font-weight:600">${escHtml(ORG)}</div>
