@@ -24,6 +24,8 @@ type DbLot = {
   leading_bidder: string | null;
   status: string;
   ends_at: string;
+  payment_due_at?: string | null;
+  payment_id?: string | null;
 };
 
 async function leaderNames(ids: string[]): Promise<Map<string, string>> {
@@ -35,7 +37,10 @@ async function leaderNames(ids: string[]): Promise<Map<string, string>> {
   return new Map((data ?? []).map((p) => [p.id, p.display_name ?? "Bidder"]));
 }
 
-export function mapDbLot(row: DbLot, leaderName: string | null): Lot & { reserveMet: boolean } {
+export function mapDbLot(
+  row: DbLot,
+  leaderName: string | null,
+): Lot & { reserveMet: boolean; paid: boolean; paymentDueAt: number | null } {
   const bidCount = Number(row.bid_count ?? 0);
   const currentBid = Number(row.current_bid ?? 0);
   const reserve = Number(row.reserve ?? 0);
@@ -58,6 +63,9 @@ export function mapDbLot(row: DbLot, leaderName: string | null): Lot & { reserve
     status: row.status as LotStatus,
     endsAt: new Date(row.ends_at).getTime(),
     reserveMet: bidCount > 0 && currentBid >= reserve,
+    // Lets the winner's screen show "Pay for painting", the deadline, and "Paid" afterwards.
+    paid: !!row.payment_id,
+    paymentDueAt: row.payment_due_at ? new Date(row.payment_due_at).getTime() : null,
   };
 }
 

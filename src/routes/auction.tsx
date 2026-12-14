@@ -33,7 +33,11 @@ export const Route = createFileRoute("/auction")({
   }),
 });
 
-type LotRow = Lot & { reserveMet?: boolean };
+type LotRow = Lot & { reserveMet?: boolean; paid?: boolean; paymentDueAt?: number | null };
+
+/** A lot this member won and has not paid for yet. */
+const owesPayment = (l: LotRow, userId: string | null) =>
+  !!userId && l.status === "sold" && l.leadingBidderId === userId && !l.paid;
 
 function AuctionFloor() {
   const fetchLots = useServerFn(listAuctionLots);
@@ -65,8 +69,9 @@ function AuctionFloor() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const lots = data?.lots ?? [];
+  const lots: LotRow[] = data?.lots ?? [];
   const open = lots.find((l) => l.id === openId) ?? null;
+  const toPay = lots.filter((l) => owesPayment(l, userId));
 
   return (
     <div className="auc">
@@ -98,6 +103,26 @@ function AuctionFloor() {
       {isLoading ? (
         <p className="p-8 text-center text-muted-foreground">Loading lots…</p>
       ) : !open ? (
+        <>
+        {toPay.map((l) => (
+          <div
+            key={`won-${l.id}`}
+            data-auction-won={l.id}
+            className="mx-auto mb-4 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-600/40 bg-emerald-50 px-4 py-3 text-sm text-emerald-950"
+          >
+            <span>
+              <b>You won &ldquo;{l.title}&rdquo;</b> at {money(l.currentBid)}.{" "}
+              {l.paymentDueAt ? `Pay by ${payBy(l.paymentDueAt)} to keep it.` : "Pay now to keep it."}
+            </span>
+            <button
+              type="button"
+              className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white"
+              onClick={() => setOpenId(l.id)}
+            >
+              Pay for painting
+            </button>
+          </div>
+        ))}
         <div className="auc-grid">
           {lots.map((l) => (
             <button className={`lot ${l.status}`} key={l.id} onClick={() => setOpenId(l.id)}>
@@ -113,7 +138,13 @@ function AuctionFloor() {
                 />
                 <span className="lot-code">{l.code}</span>
                 <span className={`lot-status s-${l.status}`}>
-                  {l.status === "live" ? "● Live" : l.status === "passed" ? "No sale" : l.status}
+                  {l.status === "live"
+                    ? "● Live"
+                    : l.status === "passed"
+                      ? "No sale"
+                      : owesPayment(l, userId)
+                        ? "You won · pay now"
+                        : l.status}
                 </span>
               </div>
               <div className="lot-body">
@@ -135,6 +166,7 @@ function AuctionFloor() {
             </button>
           ))}
         </div>
+        </>
       ) : (
         <LotDetail
           lot={open}
@@ -148,6 +180,9 @@ function AuctionFloor() {
     </div>
   );
 }
+
+const payBy = (ms: number) =>
+  new Date(ms).toLocaleString("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function LotDetail({
   lot,
@@ -191,6 +226,17 @@ function LotDetail({
   const prem = buyersPremium(lot.currentBid || lot.startingBid);
   const closed = lot.status === "sold" || lot.status === "passed" || Date.now() >= lot.endsAt;
   const bids: Bid[] = bidData ?? [];
+  // The clock has run out but the result is not in yet: fetch it straight away (and again every few
+  // seconds) so the winner sees "Pay for painting" at once instead of after a manual refresh.
+  const settling = lot.status === "live" && Date.now() >= lot.endsAt;
+  useEffect(() => {
+    if (!settling) return;
+    onRefresh();
+    const t = setInterval(() => onRefresh(), 3000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settling, lot.id]);
+  const won = lot.status === "sold" && !!leading;
 
   const submit = async () => {
     if (!userId) {
@@ -305,17 +351,59 @@ function LotDetail({
               </>
             )}
 
-            {lot.status === "sold" && leading && (
-              <button className="ld-place mt-3" type="button" disabled={busy} onClick={payHammer}>
-                Pay hammer + premium ({money(prem.total)})
-              </button>
+            {settling && (
+              <div className="ld-msg" data-auction-outcome="settling">
+                Bidding has closed. Confirming the result…
+              </div>
+            )}
+
+            {won && !lot.paid && (
+              <div data-auction-outcome="won">
+                <div className="ld-leading">✓ You won this lot</div>
+                <button
+                  className="ld-place mt-3"
+                  type="button"
+                  disabled={busy}
+                  onClick={payHammer}
+                  data-auction-pay
+                >
+                  {busy ? "Opening payment…" : `Pay for painting (${money(prem.total)})`}
+                </button>
+                <p className="mt-2 text-xs opacity-80">
+                  Winning bid {money(prem.hammer)} plus {Math.round(BUYERS_PREMIUM * 100)}% buyer&apos;s premium{" "}
+                  {money(prem.premium)}.{" "}
+                  {lot.paymentDueAt
+                    ? `Please pay by ${payBy(lot.paymentDueAt)}. After that the lot is released.`
+                    : ""}
+                </p>
+              </div>
+            )}
+
+            {won && lot.paid && (
+              <div className="ld-leading" data-auction-outcome="paid">
+                ✓ Paid. This painting is yours. We will contact you about delivery.
+              </div>
+            )}
+
+            {lot.status === "sold" && !leading && (
+              <div className="ld-msg" data-auction-outcome="sold-other">
+                Sold{userId ? " to another bidder" : ""} at {money(lot.currentBid)}.
+              </div>
+            )}
+
+            {lot.status === "passed" && (
+              <div className="ld-msg" data-auction-outcome="no-sale">
+                {leading
+                  ? "Bidding closed below the seller's reserve price, so there was no sale. You have nothing to pay."
+                  : "No sale. Bidding closed without reaching the seller's reserve price."}
+              </div>
             )}
 
             {msg && <div className="ld-msg">{msg}</div>}
 
             <div className="ld-premium">
               <div className="ld-row total">
-                <span>Total to pay (if you win)</span>
+                <span>{won ? "Total to pay" : closed ? "Total with buyer's premium" : "Total to pay (if you win)"}</span>
                 <b>{money(prem.total)}</b>
               </div>
             </div>
