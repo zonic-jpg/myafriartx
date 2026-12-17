@@ -356,7 +356,14 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
     return () => { alive = false; };
   }, [panel]);
   const cur = items?.[at] ?? null;
-  useEffect(() => { setDraft(cur?.scores && !cur.conflict ? { ...cur.scores } : {}); setSaved(""); setErr(""); }, [cur?.entry_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The scores on screen always belong to the entry on screen: they are reset in the same render that shows a new entry,
+  // never a moment later, so a quick tap cannot be wiped or land on the wrong entry.
+  const [draftFor, setDraftFor] = useState<string | null>(null);
+  if (cur && draftFor !== cur.entry_id) {
+    setDraftFor(cur.entry_id);
+    setDraft(cur.scores && !cur.conflict ? { ...cur.scores } : {});
+    setSaved(""); setErr("");
+  }
 
   const wrap = (body: React.ReactNode) => (
     <main className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6" data-pm-judge-room>
