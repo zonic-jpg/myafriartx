@@ -144,6 +144,12 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 }
 
 export const pmPublicSeason = (slug?: string | null) => rpc<PmPublicSeason | null>("pm_public_season", { p_slug: slug || null });
+let liveSeasonPromise: Promise<PmPublicSeason | null> | null = null;
+/** The published season, or null. Asked once per page load: the site menu and the home page banner share the answer. */
+export const pmLiveSeason = (): Promise<PmPublicSeason | null> => {
+  if (!liveSeasonPromise) liveSeasonPromise = pmPublicSeason(null).then((s) => (s && !s.preview ? s : null)).catch(() => null);
+  return liveSeasonPromise;
+};
 // A list is always answered as a list, so a page never has to cope with "nothing".
 export const pmGallery = async (seasonId: string, limit = 60, offset = 0) => (await rpc<PmGalleryItem[] | null>("pm_gallery", { p_season: seasonId, p_limit: limit, p_offset: offset })) ?? [];
 export const pmMyEntry = (seasonId: string) => rpc<PmEntry | null>("pm_my_entry", { p_season: seasonId });

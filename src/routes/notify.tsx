@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useChildMatches, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -13,8 +13,14 @@ import { SiteNav } from "@/components/SiteNav";
 
 export const Route = createFileRoute("/notify")({
   head: () => ({ meta: [{ title: "NotifyMe — MyAfriArt" }] }),
-  component: NotifyPage,
+  component: NotifyRoute,
 });
+
+/** /notify/inbox and /notify/reel/<id> sit under this route, so their pages are drawn here in place of the settings. */
+function NotifyRoute() {
+  const inner = useChildMatches();
+  return inner.length ? <Outlet /> : <NotifyPage />;
+}
 
 const MEDIA = [
   "oil",

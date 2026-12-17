@@ -35,7 +35,8 @@ import {
 import { bustImageUrl, isUsableImageUrl } from "@/lib/cache-bust";
 import { LOCAL_MOCK_ARTWORKS, isMockCatalogueCode } from "@/lib/mock-catalogue";
 import logo from "@/assets/myafriart-logo.png";
-import { MenuButton, NavDrawer, signOutAndLeave } from "@/components/SiteNav";
+import { MenuButton, NavDrawer, signOutAndLeave, usePmLive } from "@/components/SiteNav";
+import { PortraitMastersBanner } from "@/components/PortraitMastersBanner";
 import { formatPrice, priceInUsd, setDisplayCurrency, useDisplayCurrency } from "@/lib/currency";
 import { AiChatPanel, type CatalogueEntry, type SponsoredItem } from "@/components/ai-chat-panel";
 
@@ -337,6 +338,7 @@ const PRICE_CEILING_USD = 1_000_000;
 // persistence, which previously caused confusing overrides when sharing links.
 
 function Landing() {
+  const pmLive = usePmLive();
   const navigate = useNavigate({ from: "/" });
   const search = Route.useSearch();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -936,6 +938,11 @@ function Landing() {
               <Link to="/events" className="hidden px-1 text-black/70 hover:text-black lg:inline">
                 Live events
               </Link>
+              {pmLive ? (
+                <Link to="/portraitmasters" className="hidden px-1 text-black/70 hover:text-black xl:inline" data-nav-pm>
+                  PortraitMasters
+                </Link>
+              ) : null}
               <Link to="/studio" className="hidden px-1 text-black/70 hover:text-black lg:inline">
                 Stage a room
               </Link>
@@ -1053,6 +1060,7 @@ function Landing() {
       </div>
 
       <main className="mx-auto max-w-6xl px-4 pb-32 pt-6 sm:px-6 sm:pt-10">
+        <PortraitMastersBanner />
         <div className="max-w-2xl">
           <h1 className="font-display text-[28px] leading-[1.08] sm:text-5xl md:text-6xl md:leading-[1.05]">
             <span className="block">Discover African art.</span>

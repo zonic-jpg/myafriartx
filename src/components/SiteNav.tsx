@@ -2,16 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { recordEntryClick } from "@/lib/entry-clicks.functions";
-import { pmPublicSeason } from "@/lib/portraitmasters";
+import { pmLiveSeason } from "@/lib/portraitmasters";
 
 /** The PortraitMasters link appears only while a season is published. Asked once per page load. */
-let pmLivePromise: Promise<boolean> | null = null;
-function usePmLive(): boolean {
+export function usePmLive(): boolean {
   const [live, setLive] = useState(false);
   useEffect(() => {
     let alive = true;
-    if (!pmLivePromise) pmLivePromise = pmPublicSeason(null).then((s) => !!s && !s.preview).catch(() => false);
-    void pmLivePromise.then((v) => alive && setLive(v));
+    void pmLiveSeason().then((s) => alive && setLive(!!s));
     return () => { alive = false; };
   }, []);
   return live;

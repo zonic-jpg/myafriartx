@@ -29,7 +29,7 @@ function ReelPage() {
 
   const fetchReel = useServerFn(getReel);
   const markViewed = useServerFn(markReelViewed);
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ["notify", "reel", id],
     queryFn: () => fetchReel({ data: { id } }),
     enabled: !!authed,
@@ -45,6 +45,13 @@ function ReelPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.reel?.id]);
 
+  if (authed && isError)
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground" data-reel-error>
+        <p>We could not open this reel just now.</p>
+        <Link to="/notify/inbox" className="underline">Back to your reels</Link>
+      </div>
+    );
   if (!authed || !data)
     return (
       <div className="flex min-h-screen items-center justify-center text-muted-foreground">
@@ -60,6 +67,13 @@ function ReelPage() {
 
   const panes = data.panes;
   const total = panes.length;
+  if (total === 0)
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center text-muted-foreground" data-reel-empty>
+        <p>This reel has no pictures in it.</p>
+        <Link to="/notify" className="underline">Change what you are sent</Link>
+      </div>
+    );
   const current = panes[idx];
 
   return (

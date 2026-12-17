@@ -204,6 +204,30 @@ function Landing({ season, onEnter, onJudge, onHeat }: { season: PmPublicSeason;
           </div>
         </section>
 
+        {s.voting.on ? (
+          <section className="py-8" data-pm-voting>
+            <h2 className="font-display text-3xl">Vote for the People's Choice</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed">
+              Voting happens on each heat's page on heat day. It opens {s.voting.opens_after_start_minutes > 0 ? `${plural(s.voting.opens_after_start_minutes, "minute")} after painting starts` : "when painting starts"} and
+              closes {s.voting.closes_after_bell_minutes > 0 ? `${plural(s.voting.closes_after_bell_minutes, "minute")} after the final bell` : "at the final bell"}. Any signed-in MyAfriArt member has one vote in each heat and can move it until voting closes.
+            </p>
+            {heats.length ? (
+              <div className="mt-4 flex flex-wrap gap-2" data-pm-voting-heats>
+                {heats.map((h) => (
+                  <button key={h.heat_no} type="button" className={h.phase === "live" ? btn : btnGhost} data-pm-voting-heat={h.heat_no} onClick={() => onHeat(h.heat_no)}>
+                    {h.phase === "live" ? `Heat ${h.heat_no}: watch and vote now` : h.phase === "before" ? `Heat ${h.heat_no}: ${h.scheduled_at ? localDateTime(h.scheduled_at) : "date to be announced"}` : h.phase === "judging" ? `Heat ${h.heat_no}: with the judges` : `Heat ${h.heat_no}: see the result`}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-muted-foreground" data-pm-voting-soon>There is nothing to vote on yet. The voting buttons appear here once the heats are announced.</p>
+            )}
+            {!season.signed_in ? (
+              <div className="mt-4"><Link to="/login" search={{ redirect: "/portraitmasters", mode: "signup" }} className={btnGhost} data-pm-voting-signup>Create a free account so you are ready to vote</Link></div>
+            ) : null}
+          </section>
+        ) : null}
+
         {heats.length ? (
           <section className="py-8" data-pm-heats-list>
             <h2 className="font-display text-3xl">The heats</h2>
@@ -688,6 +712,8 @@ function Picture({ value, onChange, maxMb, name, disabled }: { value: string; on
 }
 
 function EntryForm({ season, onBack, onChanged }: { season: PmPublicSeason; onBack: () => void; onChanged: () => void }) {
+  const [acctEmail, setAcctEmail] = useState("");
+  useEffect(() => { let on = true; supabase.auth.getSession().then(({ data }) => { if (on) setAcctEmail(data.session?.user?.email ?? ""); }).catch(() => {}); return () => { on = false; }; }, []);
   const s = season.settings;
   const qc = useQueryClient();
   const reg = s.registration;
@@ -832,6 +858,7 @@ function EntryForm({ season, onBack, onChanged }: { season: PmPublicSeason; onBa
           ) : null}
           {shown("city") !== "off" ? <div><label className={label} htmlFor="pm-city">City{tag("city")}</label><input id="pm-city" data-pm-field="city" className={`${input} mt-1`} maxLength={80} value={f.city} onChange={(e) => set("city", e.target.value)} /></div> : null}
           {shown("phone") !== "off" ? <div><label className={label} htmlFor="pm-phone">Phone or WhatsApp{tag("phone")}</label><input id="pm-phone" data-pm-field="phone" type="tel" inputMode="tel" className={`${input} mt-1`} maxLength={30} autoComplete="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} /><p className="mt-1 text-xs text-muted-foreground">Used only to reach you about a heat. It is never shown.</p></div> : null}
+          {acctEmail ? <div data-pm-account-email><span className={label}>Email</span><p className={`${input} mt-1 break-all bg-muted/40`}>{acctEmail}</p><p className="mt-1 text-xs text-muted-foreground">This is the email you signed in with, so there is nothing to type. We write to you here about your entry. It is never shown publicly.</p></div> : null}
           {shown("social") !== "off" ? <div><label className={label} htmlFor="pm-social">Instagram or other link{tag("social")}</label><input id="pm-social" data-pm-field="social" className={`${input} mt-1`} maxLength={200} value={f.social} onChange={(e) => set("social", e.target.value)} /></div> : null}
         </section>
 

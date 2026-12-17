@@ -9,6 +9,7 @@ import {
   adminCloseAuctionLot,
 } from "@/lib/auction.functions";
 import { publicMessage } from "@/lib/public-message";
+import { pmUploadImage } from "@/lib/portraitmasters";
 
 type LotRow = {
   id: string;
@@ -51,6 +52,7 @@ export function AuctionsAdmin() {
   const closeFn = useServerFn(adminCloseAuctionLot);
   const qc = useQueryClient();
   const [form, setForm] = useState(emptyForm);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [relistDays, setRelistDays] = useState("3");
 
@@ -133,10 +135,39 @@ export function AuctionsAdmin() {
             Medium and size
             <input className={input} value={form.medium} onChange={(e) => setForm({ ...form, medium: e.target.value })} placeholder="Oil on canvas, 90×120cm" />
           </label>
-          <label className="text-sm">
-            Picture link (optional, https://…)
-            <input className={input} value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} inputMode="url" />
-          </label>
+          <div className="text-sm" data-auction-picture>
+            <label htmlFor="auction-lot-picture-link">Picture (optional)</label>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              {form.imageUrl ? <img src={form.imageUrl} alt="" className="h-14 w-14 rounded border border-border object-cover" data-auction-picture-preview /> : null}
+              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-border px-4 py-2 text-sm font-medium">
+                {uploading ? "Uploading…" : form.imageUrl ? "Choose another picture" : "Upload from this device"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  data-auction-picture-file
+                  disabled={uploading}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    setUploading(true);
+                    try {
+                      const url = await pmUploadImage(file, 15);
+                      setForm((f) => ({ ...f, imageUrl: url }));
+                      toast.success("Picture added");
+                    } catch (err) {
+                      toast.error(err instanceof Error && err.message ? err.message : "The picture could not be uploaded. Please try again.");
+                    } finally {
+                      setUploading(false);
+                    }
+                  }}
+                />
+              </label>
+              {form.imageUrl ? <button type="button" className="text-sm underline" data-auction-picture-clear onClick={() => setForm({ ...form, imageUrl: "" })}>Remove</button> : null}
+            </div>
+            <input id="auction-lot-picture-link" className={input} value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} inputMode="url" placeholder="or paste a picture link (https://…)" />
+          </div>
           <label className="text-sm sm:col-span-2">
             Description
             <textarea className={input} rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
