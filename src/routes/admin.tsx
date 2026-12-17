@@ -1,3 +1,4 @@
+import { PortraitMastersAdmin } from "@/components/admin/portraitmasters-admin";
 import { ContentStudio } from "@/components/content-studio";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -185,6 +186,7 @@ type Tab =
   | "renders"
   | "panes"
   | "events"
+  | "competitions"
   | "media"
   | "allocation"
   | "lookup"
@@ -203,7 +205,7 @@ type Tab =
 
 const TAB_IDS: Tab[] = [
   "submissions", "enquiries", "letters", "intake", "studio", "settings", "artworks", "artists", "styles", "renders",
-  "panes", "events", "media", "allocation", "lookup", "transactions", "analytics", "brokerage",
+  "panes", "events", "competitions", "media", "allocation", "lookup", "transactions", "analytics", "brokerage",
   "buyback", "certificates", "collateral", "auctions", "kyc", "disputes", "pricing", "payouts", "approvals",
 ];
 
@@ -320,6 +322,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
             {tab === "renders" && data && <RendersAdmin data={data} onChange={refresh} />}
             {tab === "panes" && data && <PanesAdmin data={data} onChange={refresh} />}
             {tab === "events" && <EventsAdmin />}
+            {tab === "competitions" && <PortraitMastersAdmin />}
             {tab === "media" && data && <MediaAuditAdmin data={data} />}
             {tab === "allocation" && data && <AllocationAdmin data={data} />}
             {tab === "lookup" && (

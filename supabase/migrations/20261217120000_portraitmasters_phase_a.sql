@@ -1,0 +1,24 @@
+-- Applied to the live database on 17 December 2026 as these migrations, in order:
+--   portraitmasters_phase_a, portraitmasters_phase_a_fixes, portraitmasters_publish_clears_test_entries,
+--   portraitmasters_save_entry_works_name, portraitmasters_save_entry_works_name_2, portraitmasters_country_lock_brackets
+--
+-- PortraitMasters Africa, phase A: season setup, entry form, gallery. New objects only; nothing existing was changed.
+--
+--   Tables (row level security on, no direct access; everything goes through the functions below)
+--     pm_seasons   one row per season; settings jsonb holds every parameter the admin sets
+--     pm_entries   one entry per account per season (unique), with test and cleared marks
+--     pm_log       every admin action and every submitted entry
+--   Settings
+--     pm_default_settings(), pm_settings_clean(jsonb)   fill defaults, whitelist, refuse numbers that do not add up
+--   Admin (admin role or founding owner only)
+--     pm_admin_seasons(), pm_admin_save_season(id, slug, settings), pm_admin_set_status(id, status),
+--     pm_admin_entries(season), pm_admin_set_entry(entry, status, note), pm_admin_clear_test(season)
+--   Public
+--     pm_public_season(slug)          the published season (or, for an admin, the draft as a preview)
+--     pm_gallery(season, limit, offset)
+--   Signed-in artists
+--     pm_my_entry(season), pm_save_entry(season, fields, submit), pm_withdraw_entry(season)
+--   Storage
+--     bucket "portraitmasters" (public read by address); an artist can upload only into a folder named after their own account
+--
+-- The full statements are recorded in the database's migration history under the names above.

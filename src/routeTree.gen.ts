@@ -17,6 +17,7 @@ import { Route as NotifyRouteImport } from './routes/notify'
 import { Route as LoungeRouteImport } from './routes/lounge'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as EventsRouteImport } from './routes/events'
+import { Route as PortraitmastersRouteImport } from './routes/portraitmasters'
 import { Route as DisputesRouteImport } from './routes/disputes'
 import { Route as CollateralRouteImport } from './routes/collateral'
 import { Route as BuybackRouteImport } from './routes/buyback'
@@ -74,6 +75,11 @@ const LoginRoute = LoginRouteImport.update({
 const EventsRoute = EventsRouteImport.update({
   id: '/events',
   path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortraitmastersRoute = PortraitmastersRouteImport.update({
+  id: '/portraitmasters',
+  path: '/portraitmasters',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DisputesRoute = DisputesRouteImport.update({
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
+  '/portraitmasters': typeof PortraitmastersRoute
   '/login': typeof LoginRoute
   '/lounge': typeof LoungeRoute
   '/notify': typeof NotifyRouteWithChildren
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
+  '/portraitmasters': typeof PortraitmastersRoute
   '/login': typeof LoginRoute
   '/lounge': typeof LoungeRoute
   '/notify': typeof NotifyRouteWithChildren
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
+  '/portraitmasters': typeof PortraitmastersRoute
   '/login': typeof LoginRoute
   '/lounge': typeof LoungeRoute
   '/notify': typeof NotifyRouteWithChildren
@@ -262,6 +271,7 @@ export interface FileRouteTypes {
     | '/collateral'
     | '/disputes'
     | '/events'
+    | '/portraitmasters'
     | '/login'
     | '/lounge'
     | '/notify'
@@ -290,6 +300,7 @@ export interface FileRouteTypes {
     | '/collateral'
     | '/disputes'
     | '/events'
+    | '/portraitmasters'
     | '/login'
     | '/lounge'
     | '/notify'
@@ -318,6 +329,7 @@ export interface FileRouteTypes {
     | '/collateral'
     | '/disputes'
     | '/events'
+    | '/portraitmasters'
     | '/login'
     | '/lounge'
     | '/notify'
@@ -347,6 +359,7 @@ export interface RootRouteChildren {
   CollateralRoute: typeof CollateralRoute
   DisputesRoute: typeof DisputesRoute
   EventsRoute: typeof EventsRoute
+  PortraitmastersRoute: typeof PortraitmastersRoute
   LoginRoute: typeof LoginRoute
   LoungeRoute: typeof LoungeRoute
   NotifyRoute: typeof NotifyRouteWithChildren
@@ -422,6 +435,13 @@ declare module '@tanstack/react-router' {
       path: '/events'
       fullPath: '/events'
       preLoaderRoute: typeof EventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portraitmasters': {
+      id: '/portraitmasters'
+      path: '/portraitmasters'
+      fullPath: '/portraitmasters'
+      preLoaderRoute: typeof PortraitmastersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/disputes': {
@@ -574,6 +594,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollateralRoute: CollateralRoute,
   DisputesRoute: DisputesRoute,
   EventsRoute: EventsRoute,
+  PortraitmastersRoute: PortraitmastersRoute,
   LoginRoute: LoginRoute,
   LoungeRoute: LoungeRoute,
   NotifyRoute: NotifyRouteWithChildren,

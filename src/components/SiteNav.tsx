@@ -2,6 +2,20 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { recordEntryClick } from "@/lib/entry-clicks.functions";
+import { pmPublicSeason } from "@/lib/portraitmasters";
+
+/** The PortraitMasters link appears only while a season is published. Asked once per page load. */
+let pmLivePromise: Promise<boolean> | null = null;
+function usePmLive(): boolean {
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    if (!pmLivePromise) pmLivePromise = pmPublicSeason(null).then((s) => !!s && !s.preview).catch(() => false);
+    void pmLivePromise.then((v) => alive && setLive(v));
+    return () => { alive = false; };
+  }, []);
+  return live;
+}
 
 /** Count clicks on the two entry points the Analytics tab reports, from the site menu too. */
 function trackNavClick(to: string, where: "site_nav" | "site_menu") {
@@ -75,6 +89,7 @@ export function NavDrawer({
   children?: ReactNode;
 }) {
   const authed = useAuthed();
+  const pmLive = usePmLive();
 
   useEffect(() => {
     if (!open) return;
@@ -131,6 +146,11 @@ export function NavDrawer({
               {l.label}
             </Link>
           ))}
+          {pmLive ? (
+            <Link to="/portraitmasters" onClick={onClose} data-nav-pm className="px-5 py-3 text-[15px] text-zinc-200 hover:bg-white/10 hover:text-white" activeProps={{ className: "bg-white/10 text-white" }}>
+              PortraitMasters
+            </Link>
+          ) : null}
         </nav>
         <div className="mt-auto border-t border-white/10 p-4">
           {authed ? (
@@ -189,6 +209,7 @@ export function SiteNav({
 }) {
   const [open, setOpen] = useState(false);
   const authed = useAuthed();
+  const pmLive = usePmLive();
   const brand = tone === "brand";
   const linkCls = brand ? "text-white/85 hover:text-white" : "text-muted-foreground hover:text-foreground";
   const inline = NAV_LINKS.filter((l) => ["/", "/auction", "/lounge", "/events", "/studio", "/submit"].includes(l.to));
@@ -214,6 +235,7 @@ export function SiteNav({
                 {l.label}
               </Link>
             ))}
+            {pmLive ? <Link to="/portraitmasters" className={linkCls} data-nav-pm>PortraitMasters</Link> : null}
             <details className="relative">
               <summary className={`cursor-pointer list-none ${linkCls}`}>My account ▾</summary>
               <div className="absolute right-0 z-50 mt-2 w-44 rounded-md border border-border bg-background py-1 text-sm text-foreground shadow-lg">
