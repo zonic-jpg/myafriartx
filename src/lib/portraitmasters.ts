@@ -144,7 +144,8 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 }
 
 export const pmPublicSeason = (slug?: string | null) => rpc<PmPublicSeason | null>("pm_public_season", { p_slug: slug || null });
-export const pmGallery = (seasonId: string, limit = 60, offset = 0) => rpc<PmGalleryItem[]>("pm_gallery", { p_season: seasonId, p_limit: limit, p_offset: offset });
+// A list is always answered as a list, so a page never has to cope with "nothing".
+export const pmGallery = async (seasonId: string, limit = 60, offset = 0) => (await rpc<PmGalleryItem[] | null>("pm_gallery", { p_season: seasonId, p_limit: limit, p_offset: offset })) ?? [];
 export const pmMyEntry = (seasonId: string) => rpc<PmEntry | null>("pm_my_entry", { p_season: seasonId });
 export const pmSaveEntry = (seasonId: string, fields: PmEntryFields, submit: boolean) => rpc<PmEntry>("pm_save_entry", { p_season: seasonId, p_fields: fields, p_submit: submit });
 export const pmWithdrawEntry = (seasonId: string) => rpc<{ ok: boolean }>("pm_withdraw_entry", { p_season: seasonId });
@@ -153,7 +154,7 @@ export const pmAdminSeasons = () => rpc<{ seasons: PmAdminSeason[]; defaults: Pm
 export const pmAdminSaveSeason = (id: string | null, slug: string | null, settings: PmSettings) =>
   rpc<{ id: string; slug: string; status: string; settings: PmSettings }>("pm_admin_save_season", { p_id: id, p_slug: slug, p_settings: settings });
 export const pmAdminSetStatus = (id: string, status: "draft" | "published" | "closed") => rpc<{ id: string; status: string }>("pm_admin_set_status", { p_id: id, p_status: status });
-export const pmAdminEntries = (seasonId: string) => rpc<PmAdminEntry[]>("pm_admin_entries", { p_season: seasonId });
+export const pmAdminEntries = async (seasonId: string) => (await rpc<PmAdminEntry[] | null>("pm_admin_entries", { p_season: seasonId })) ?? [];
 export const pmAdminSetEntry = (entryId: string, status: "submitted" | "ineligible", note: string | null) => rpc<{ ok: boolean }>("pm_admin_set_entry", { p_entry: entryId, p_status: status, p_note: note });
 export const pmAdminClearTest = (seasonId: string) => rpc<{ cleared: number }>("pm_admin_clear_test", { p_season: seasonId });
 
