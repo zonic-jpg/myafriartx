@@ -178,3 +178,44 @@ export async function pmUploadImage(file: File, maxMb: number): Promise<string> 
   if (error) throw new Error("The picture could not be uploaded. Please try again.");
   return supabase.storage.from("portraitmasters").getPublicUrl(path).data.publicUrl;
 }
+
+// ───────── Phase B: judges, scoring, shortlist, heat draw, places ─────────
+
+export type PmJudgeSeason = { season_id: string; name: string; scoring_open: boolean; locked: boolean; is_chair: boolean; display_name: string; criteria: Criterion[]; names_hidden: boolean; total: number; done: number };
+export type PmJudgeItem = {
+  entry_id: string; entry_no: number; self_portrait_url: string; works: PmWork[]; statement: string | null; name: string | null; country: string | null;
+  mine: boolean; scores: Record<string, number> | null; conflict: boolean | null;
+};
+export type PmAdminJudge = { user_id: string; display_name: string; is_chair: boolean; active: boolean; email: string | null; total: number; done: number; conflicts: number };
+export type PmRankRow = {
+  entry_id: string; entry_no: number; name: string; country: string; rep: string; image: string | null; total: number | null; first: number | null; by_crit: Record<string, number | null> | null;
+  counted: number; conflicts: number; pos: number; tied: boolean; tie_order: number | null; outcome: "shortlisted" | "reserve" | "not_selected" | "unscored"; capped: boolean; result: string | null;
+};
+export type PmRanking = { published: boolean; draw_published: boolean; scoring_open: boolean; eligible: number; shortlist_size: number; reserve_size: number; judges: number; gaps: string | null; ties: number[][]; rows: PmRankRow[] };
+export type PmHeatPainter = { entry_id: string; entry_no: number; name: string; country: string; email: string | null; phone: string | null; heat_no: number | null; confirmed_at: string | null; confirm_by: string | null; overdue: boolean; promoted: boolean };
+export type PmHeats = { shortlist_published: boolean; draw_published: boolean; heats: number; painters: PmHeatPainter[]; reserves: { entry_id: string; entry_no: number; name: string; country: string; reserve_rank: number }[]; stood_down: number };
+export type PmShortlist = { published: boolean; draw_published: boolean; painters: { no: number; name: string; country: string; image: string; heat: number | null; confirmed: boolean }[] };
+export type PmPlace = { result: "shortlisted" | "reserve" | "not_selected" | "stood_down"; entry_no: number; reserve_rank: number | null; draw_published: boolean; heat_no: number | null; confirm_by: string | null; confirmed_at: string | null };
+
+export const pmJudgeOverview = async () => (await rpc<PmJudgeSeason[] | null>("pm_judge_overview")) ?? [];
+export const pmJudgeQueue = async (seasonId: string) => (await rpc<PmJudgeItem[] | null>("pm_judge_queue", { p_season: seasonId })) ?? [];
+export const pmJudgeScore = (entryId: string, scores: Record<string, number>, conflict: boolean) =>
+  rpc<{ ok: boolean; conflict: boolean; done: number; total: number }>("pm_judge_score", { p_entry: entryId, p_scores: scores, p_conflict: conflict });
+
+export const pmAdminJudges = async (seasonId: string) => (await rpc<PmAdminJudge[] | null>("pm_admin_judges", { p_season: seasonId })) ?? [];
+export const pmAdminAddJudge = (seasonId: string, email: string, name: string, chair: boolean) => rpc<{ ok: boolean }>("pm_admin_add_judge", { p_season: seasonId, p_email: email, p_name: name, p_chair: chair });
+export const pmAdminRemoveJudge = (seasonId: string, userId: string) => rpc<{ ok: boolean }>("pm_admin_remove_judge", { p_season: seasonId, p_user: userId });
+export const pmAdminSetScoring = (seasonId: string, open: boolean) => rpc<{ ok: boolean; scoring_open: boolean }>("pm_admin_set_scoring", { p_season: seasonId, p_open: open });
+export const pmAdminRanking = (seasonId: string) => rpc<PmRanking>("pm_admin_ranking", { p_season: seasonId });
+export const pmAdminBreakTie = (seasonId: string, entryIds: string[], reason: string) => rpc<{ ok: boolean }>("pm_admin_break_tie", { p_season: seasonId, p_entries: entryIds, p_reason: reason });
+export const pmAdminPublishShortlist = (seasonId: string) => rpc<{ ok: boolean; shortlisted: number; reserves: number }>("pm_admin_publish_shortlist", { p_season: seasonId });
+export const pmAdminDraw = (seasonId: string) => rpc<{ ok: boolean }>("pm_admin_draw", { p_season: seasonId });
+export const pmAdminSwap = (a: string, b: string) => rpc<{ ok: boolean }>("pm_admin_swap", { p_a: a, p_b: b });
+export const pmAdminPublishDraw = (seasonId: string) => rpc<{ ok: boolean }>("pm_admin_publish_draw", { p_season: seasonId });
+export const pmAdminReplace = (entryId: string, reason: string) => rpc<{ ok: boolean; promoted: number | null }>("pm_admin_replace", { p_entry: entryId, p_reason: reason });
+export const pmAdminReplaceOverdue = (seasonId: string) => rpc<{ ok: boolean; replaced: number; kept: number }>("pm_admin_replace_overdue", { p_season: seasonId });
+export const pmAdminHeats = (seasonId: string) => rpc<PmHeats>("pm_admin_heats", { p_season: seasonId });
+
+export const pmPublicShortlist = async (seasonId: string) => (await rpc<PmShortlist | null>("pm_public_shortlist", { p_season: seasonId })) ?? { published: false, draw_published: false, painters: [] };
+export const pmMyPlace = (seasonId: string) => rpc<PmPlace | null>("pm_my_place", { p_season: seasonId });
+export const pmConfirmPlace = (seasonId: string, take: boolean) => rpc<{ ok: boolean; confirmed: boolean }>("pm_confirm_place", { p_season: seasonId, p_take: take });

@@ -2,16 +2,19 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteNav } from "@/components/SiteNav";
+import { supabase } from "@/integrations/supabase/client";
 import {
   DECLARATIONS, blankEntry, entryToFields, localDateTime, pmGallery, pmMyEntry, pmPublicSeason, pmSaveEntry, pmUploadImage,
-  pmWithdrawEntry, wordCount,
+  pmWithdrawEntry, wordCount, pmConfirmPlace, pmJudgeOverview, pmJudgeQueue, pmJudgeScore, pmMyPlace, pmPublicShortlist,
+  type PmJudgeItem, type PmJudgeSeason,
   type FieldMode, type PmEntry, type PmEntryFields, type PmPublicSeason, type PmSettings, type PmWork, type RegistrationKey,
 } from "@/lib/portraitmasters";
 
 export const Route = createFileRoute("/portraitmasters")({
   component: PortraitMastersPage,
-  validateSearch: (s: Record<string, unknown>): { enter?: boolean } => ({
+  validateSearch: (s: Record<string, unknown>): { enter?: boolean; judge?: boolean } => ({
     enter: s.enter === true || s.enter === "true" || s.enter === "1" || s.enter === 1 ? true : undefined,
+    judge: s.judge === true || s.judge === "true" || s.judge === "1" || s.judge === 1 ? true : undefined,
   }),
   head: () => ({
     meta: [
@@ -34,14 +37,16 @@ function hours(mins: number): string {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function PortraitMastersPage() {
-  const { enter } = Route.useSearch();
+  const { enter, judge } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: season, isLoading, isError, refetch } = useQuery({ queryKey: ["pm", "season"], queryFn: () => pmPublicSeason(null), staleTime: 30_000 });
 
   return (
     <div className="min-h-screen bg-background text-foreground" data-pm-page>
       <SiteNav tone="plain" />
-      {isLoading ? (
+      {judge ? (
+        <JudgeRoom onBack={() => navigate({ search: {} })} />
+      ) : isLoading ? (
         <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6"><p className="text-sm text-muted-foreground">Loading…</p></main>
       ) : isError ? (
         <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6" data-pm-load-error>
@@ -58,7 +63,7 @@ function PortraitMastersPage() {
       ) : enter ? (
         <EntryForm season={season} onBack={() => navigate({ search: {} })} onChanged={() => refetch()} />
       ) : (
-        <Landing season={season} onEnter={() => navigate({ search: { enter: true } })} />
+        <Landing season={season} onEnter={() => navigate({ search: { enter: true } })} onJudge={() => navigate({ search: { judge: true } })} />
       )}
     </div>
   );
@@ -79,9 +84,11 @@ function whoCanEnter(s: PmSettings, africa: string[]): string {
   return `Painters aged ${s.eligibility.min_age} or over who live in ${where}.${dia} One entry per artist. Entry is free.`;
 }
 
-function Landing({ season, onEnter }: { season: PmPublicSeason; onEnter: () => void }) {
+function Landing({ season, onEnter, onJudge }: { season: PmPublicSeason; onEnter: () => void; onJudge: () => void }) {
   const s = season.settings;
   const d = s.derived;
+  const { data: shortlist } = useQuery({ queryKey: ["pm", "shortlist", season.id], queryFn: () => pmPublicShortlist(season.id) });
+  const { data: judging = [] } = useQuery({ queryKey: ["pm", "judging"], queryFn: () => pmJudgeOverview(), enabled: season.signed_in });
   const { data: gallery = [] } = useQuery({ queryKey: ["pm", "gallery", season.id], queryFn: () => pmGallery(season.id), enabled: s.gallery.on });
   const mine = season.my_entry_status;
   const daysLeft = s.entry_closes_at ? Math.ceil((new Date(s.entry_closes_at).getTime() - new Date(season.now).getTime()) / 86_400_000) : null;
@@ -109,6 +116,13 @@ function Landing({ season, onEnter }: { season: PmPublicSeason; onEnter: () => v
     <>
       <PreviewNote season={season} />
       <main className="mx-auto max-w-5xl px-4 pb-16 sm:px-6" data-pm-landing data-pm-state={season.state}>
+        {judging.length ? (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm" data-pm-judge-link>
+            <span>You are on the judging panel{judging[0].scoring_open ? `: ${judging[0].done} of ${judging[0].total} entries scored.` : "."}</span>
+            <button type="button" className={btnGhost} onClick={onJudge}>Open the scoring room</button>
+          </div>
+        ) : null}
+        {season.signed_in && shortlist?.published ? <MyPlace season={season} /> : null}
         <section className="grid gap-8 py-10 md:grid-cols-[1.1fr_0.9fr] md:items-center">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">MyAfriArt presents{s.sponsors.title ? ` with ${s.sponsors.title.name}` : ""}</p>
@@ -186,6 +200,30 @@ function Landing({ season, onEnter }: { season: PmPublicSeason; onEnter: () => v
           </div>
         </section>
 
+        {shortlist?.published && shortlist.painters.length ? (
+          <section className="py-10" data-pm-shortlist>
+            <h2 className="font-display text-3xl">The shortlist</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{plural(shortlist.painters.length, "painter")} chosen by the judges{shortlist.draw_published ? `, drawn into ${plural(s.structure.heats, "heat")}` : ". The heats will be announced soon"}.</p>
+            {(shortlist.draw_published ? Array.from({ length: s.structure.heats }, (_, i) => i + 1) : [0]).map((heat) => {
+              const list = shortlist.painters.filter((x) => (shortlist.draw_published ? x.heat === heat : true));
+              if (!list.length) return null;
+              return (
+                <div key={heat} className="mt-6" data-pm-shortlist-heat={heat}>
+                  {heat ? <h3 className="font-display text-xl">Heat {heat}</h3> : null}
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+                    {list.map((x) => (
+                      <figure key={x.no} className="overflow-hidden rounded-lg border border-border bg-card" data-pm-shortlisted={x.no}>
+                        <img src={x.image} alt={`Self-portrait by ${x.name}`} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                        <figcaption className="p-3 text-sm"><div className="font-medium">{x.name}</div><div className="text-xs text-muted-foreground">{x.country}</div></figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        ) : null}
+
         {s.gallery.on && gallery.length ? (
           <section className="py-10" data-pm-gallery>
             <h2 className="font-display text-3xl">The entries so far</h2>
@@ -217,6 +255,175 @@ function Landing({ season, onEnter }: { season: PmPublicSeason; onEnter: () => v
         </section>
       </main>
     </>
+  );
+}
+
+/** What the signed-in artist's entry led to, with the one action it may need: confirming a heat place. */
+function MyPlace({ season }: { season: PmPublicSeason }) {
+  const qc = useQueryClient();
+  const { data: place, refetch } = useQuery({ queryKey: ["pm", "place", season.id], queryFn: () => pmMyPlace(season.id) });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!place) return null;
+  const answer = async (take: boolean) => {
+    if (!take && !window.confirm("Give up your place? It goes to the next reserve and cannot be taken back.")) return;
+    setBusy(true); setErr("");
+    try { await pmConfirmPlace(season.id, take); await refetch(); void qc.invalidateQueries({ queryKey: ["pm", "shortlist", season.id] }); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const box = "mt-6 rounded-xl border p-5";
+  if (place.result === "shortlisted") {
+    return (
+      <div className={`${box} border-emerald-300 bg-emerald-50 text-emerald-950`} data-pm-place="shortlisted" role="status">
+        <p className="font-display text-xl">You are on the shortlist{place.heat_no ? `, in Heat ${place.heat_no}` : ""}.</p>
+        {!place.draw_published ? <p className="mt-1 text-sm">Your heat will be announced soon. You will confirm your place then.</p>
+          : place.confirmed_at ? <p className="mt-1 text-sm" data-pm-place-confirmed>Your place is confirmed. We will send the heat-day details to you.</p>
+          : (
+            <>
+              <p className="mt-1 text-sm">Please confirm your place by {localDateTime(place.confirm_by)} (your local time). After that it may go to a reserve.</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <button type="button" className={btn} data-pm-place-confirm disabled={busy} onClick={() => answer(true)}>Confirm my place</button>
+                <button type="button" className={btnGhost} data-pm-place-decline disabled={busy} onClick={() => answer(false)}>I cannot take part</button>
+              </div>
+            </>
+          )}
+        {err ? <p className="mt-2 text-sm text-destructive" role="alert">{err}</p> : null}
+      </div>
+    );
+  }
+  const text = place.result === "reserve" ? `You are reserve No. ${place.reserve_rank}. If a shortlisted painter cannot take part, the next reserve takes the place, and we will contact you.`
+    : place.result === "stood_down" ? "You gave up your place on the shortlist. Thank you for letting us know."
+    : "Thank you for entering. Your entry was not shortlisted this season. We hope you will enter again.";
+  return <div className={`${box} border-border bg-card`} data-pm-place={place.result} role="status"><p className="text-sm">{text}</p></div>;
+}
+
+/** The judges' scoring room: one entry at a time, a score from 1 to 10 for each criterion, and a conflict button. */
+function JudgeRoom({ onBack }: { onBack: () => void }) {
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [panels, setPanels] = useState<PmJudgeSeason[] | null>(null);
+  const [panel, setPanel] = useState<PmJudgeSeason | null>(null);
+  const [items, setItems] = useState<PmJudgeItem[] | null>(null);
+  const [at, setAt] = useState(0);
+  const [draft, setDraft] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [saved, setSaved] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return;
+      setSignedIn(!!data.session);
+      if (!data.session) return;
+      pmJudgeOverview().then((p) => { if (!alive) return; setPanels(p); setPanel(p.find((x) => x.scoring_open) ?? p[0] ?? null); }).catch((e) => alive && setErr((e as Error).message));
+    }).catch(() => alive && setSignedIn(false));
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    setItems(null); setErr("");
+    if (!panel || !panel.scoring_open) return;
+    pmJudgeQueue(panel.season_id).then((q) => { if (!alive) return; setItems(q); const first = q.findIndex((x) => !x.scores && !x.conflict); setAt(first < 0 ? 0 : first); }).catch((e) => alive && setErr((e as Error).message));
+    return () => { alive = false; };
+  }, [panel]);
+  const cur = items?.[at] ?? null;
+  useEffect(() => { setDraft(cur?.scores && !cur.conflict ? { ...cur.scores } : {}); setSaved(""); setErr(""); }, [cur?.entry_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const wrap = (body: React.ReactNode) => (
+    <main className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6" data-pm-judge-room>
+      <button type="button" className="text-sm underline underline-offset-2" onClick={onBack}>← Back to the competition page</button>
+      <h1 className="mt-4 font-display text-3xl">Scoring room{panel ? `: ${panel.name}` : ""}</h1>
+      {body}
+    </main>
+  );
+  if (signedIn === null) return wrap(<p className="mt-6 text-sm text-muted-foreground">Loading…</p>);
+  if (!signedIn) return wrap(
+    <div className="mt-6 rounded-xl border border-border bg-card p-6" data-pm-judge-signin>
+      <p>Please sign in with the account the organisers added to the judging panel.</p>
+      <Link to="/login" search={{ redirect: "/portraitmasters?judge=true" }} className={`${btn} mt-4`}>Sign in</Link>
+    </div>,
+  );
+  if (panels === null) return wrap(<p className="mt-6 text-sm text-muted-foreground" role={err ? "alert" : undefined}>{err || "Loading…"}</p>);
+  if (!panel) return wrap(<p className="mt-6" data-pm-judge-none>This page is for the judges. Your account is not on a judging panel. If you are a judge, ask the organisers to add the email you signed in with.</p>);
+  if (panel.locked) return wrap(<p className="mt-6" data-pm-judge-locked>The shortlist has been published, so scores are locked. Thank you for judging.</p>);
+  if (!panel.scoring_open) return wrap(<p className="mt-6" data-pm-judge-closed>Scoring is not open yet. The organisers will tell you when to start.</p>);
+  if (items === null) return wrap(<p className="mt-6 text-sm text-muted-foreground" role={err ? "alert" : undefined}>{err || "Loading the entries…"}</p>);
+  if (!items.length || !cur) return wrap(<p className="mt-6">There are no entries to score.</p>);
+
+  const done = items.filter((x) => x.scores || x.conflict).length;
+  const complete = panel.criteria.every((c, i) => draft[c.key ?? `c${i + 1}`] != null);
+  const save = async (conflict: boolean) => {
+    setBusy(true); setErr(""); setSaved("");
+    try {
+      await pmJudgeScore(cur.entry_id, conflict ? {} : draft, conflict);
+      const next = items.map((x, i) => (i === at ? { ...x, scores: conflict ? {} : { ...draft }, conflict } : x));
+      setItems(next);
+      const todo = next.findIndex((x, i) => i > at && !x.scores && !x.conflict);
+      const anyTodo = todo >= 0 ? todo : next.findIndex((x) => !x.scores && !x.conflict);
+      if (anyTodo >= 0) { setAt(anyTodo); try { window.scrollTo({ top: 0 }); } catch { /* not essential */ } } else setSaved("Saved. You have scored every entry. You can still change a score until the shortlist is published.");
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+
+  return wrap(
+    <>
+      {panels.length > 1 ? (
+        <select className={`${input} mt-4 max-w-sm`} value={panel.season_id} onChange={(e) => setPanel(panels.find((x) => x.season_id === e.target.value) ?? panel)}>
+          {panels.map((x) => <option key={x.season_id} value={x.season_id}>{x.name}</option>)}
+        </select>
+      ) : null}
+      <p className="mt-3 text-sm text-muted-foreground" data-pm-judge-progress>{done} of {items.length} scored. {panel.names_hidden ? "Names and countries are hidden." : ""}</p>
+      <div className="mt-3 flex flex-wrap gap-1" data-pm-judge-jump>
+        {items.map((x, i) => (
+          <button key={x.entry_id} type="button" aria-label={`Entry ${x.entry_no}`} aria-current={i === at} onClick={() => setAt(i)}
+            className={`min-h-9 min-w-9 rounded border px-2 text-xs ${i === at ? "border-primary bg-primary text-primary-foreground" : x.conflict ? "border-amber-400 bg-amber-50" : x.scores ? "border-emerald-400 bg-emerald-50" : "border-border"}`}>{x.entry_no}</button>
+        ))}
+      </div>
+
+      <section className="mt-6 space-y-4" data-pm-judge-entry={cur.entry_no}>
+        <h2 className="font-display text-2xl">Entry No. {cur.entry_no}{cur.name ? ` · ${cur.name}` : ""}{cur.country ? ` · ${cur.country}` : ""}</h2>
+        <a href={cur.self_portrait_url} target="_blank" rel="noreferrer"><img src={cur.self_portrait_url} alt={`Self-portrait, entry ${cur.entry_no}`} className="max-h-[70vh] w-full rounded-lg border border-border object-contain" /></a>
+        {cur.works?.length ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {cur.works.map((w, i) => (
+              <a key={i} href={w.image_url} target="_blank" rel="noreferrer" className="block text-xs">
+                <img src={w.image_url} alt={w.title || `Work ${i + 1}`} loading="lazy" className="aspect-[4/5] w-full rounded-md border border-border object-cover" />
+                <span className="mt-1 block font-medium">{w.title}</span><span className="block text-muted-foreground">{[w.medium, w.size, w.year].filter(Boolean).join(" · ")}</span>
+              </a>
+            ))}
+          </div>
+        ) : null}
+        {cur.statement ? <p className="whitespace-pre-wrap rounded-md border border-border bg-card p-3 text-sm">{cur.statement}</p> : null}
+
+        {cur.mine ? <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-pm-judge-own>This is your own entry. Mark it as a conflict; the other judges score it.</p> : (
+          <div className="space-y-4" data-pm-judge-criteria>
+            {panel.criteria.map((c, i) => {
+              const key = c.key ?? `c${i + 1}`;
+              return (
+                <fieldset key={key} className="space-y-2">
+                  <legend className="text-sm font-medium">{c.label} <span className="text-muted-foreground">({c.weight}%)</span></legend>
+                  <div className="flex flex-wrap gap-1">
+                    {Array.from({ length: 10 }, (_, n) => n + 1).map((n) => (
+                      <button key={n} type="button" aria-pressed={draft[key] === n} data-pm-score={`${key}-${n}`} disabled={busy} onClick={() => setDraft({ ...draft, [key]: n })}
+                        className={`min-h-11 min-w-11 rounded-md border text-sm font-semibold ${draft[key] === n ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{n}</button>
+                    ))}
+                  </div>
+                </fieldset>
+              );
+            })}
+          </div>
+        )}
+        {cur.conflict ? <p className="text-sm" data-pm-judge-conflict-note>You marked this entry as a conflict. Your score is left out. Scoring it instead removes the conflict.</p> : null}
+        {err ? <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert" data-pm-judge-error>{err}</p> : null}
+        {saved ? <p className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status" data-pm-judge-done>{saved}</p> : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {!cur.mine ? <button type="button" className={btn} data-pm-judge-save disabled={busy || !complete} onClick={() => save(false)}>{busy ? "Saving…" : "Save and go to the next"}</button> : null}
+          <button type="button" className={btnGhost} data-pm-judge-conflict disabled={busy} onClick={() => save(true)}>I know this artist (conflict)</button>
+          <button type="button" className="text-sm underline" disabled={at === 0} onClick={() => setAt(at - 1)}>Previous</button>
+          <button type="button" className="text-sm underline" disabled={at >= items.length - 1} onClick={() => setAt(at + 1)}>Next</button>
+        </div>
+        {!cur.mine && !complete ? <p className="text-xs text-muted-foreground">Give a score for every line to save.</p> : null}
+      </section>
+    </>,
   );
 }
 

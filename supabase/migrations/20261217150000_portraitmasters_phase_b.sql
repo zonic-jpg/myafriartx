@@ -1,0 +1,24 @@
+-- Applied to the live database on 17 December 2026 as: portraitmasters_phase_b, portraitmasters_phase_b_overdue_needs_a_reserve
+--
+-- PortraitMasters Africa, phase B: judges, scoring, shortlist and reserves, heat draw, confirmation of places.
+--
+--   Tables (row level security on, no direct access)
+--     pm_judges   the panel of a season (one chair); a removed judge's scores stop counting
+--     pm_scores   one row per judge per entry: a score from 1 to 10 for each criterion, or a declared conflict
+--   New columns
+--     pm_seasons: scoring_open, draw_published_at
+--     pm_entries: stage_result, final_score, first_score, shortlist_rank, reserve_rank, tie_order, heat_no, confirm_by, confirmed_at, stood_down_at, promoted_at
+--   One calculation
+--     pm_outcomes(season)   weighted score, then the first criterion, then the chair's recorded order; applies the country limit;
+--                           read by the ranking screen and by the publish step, so the two can never disagree
+--   Admin
+--     pm_admin_judges, pm_admin_add_judge, pm_admin_remove_judge, pm_admin_set_scoring, pm_admin_ranking, pm_admin_break_tie,
+--     pm_admin_publish_shortlist (locks scores and structure), pm_admin_draw, pm_admin_swap, pm_admin_publish_draw (starts the 72 hours),
+--     pm_admin_replace, pm_admin_replace_overdue (only when a reserve can step in), pm_admin_heats
+--   Judges
+--     pm_judge_overview, pm_judge_queue (names hidden when the set-up says so), pm_judge_score
+--   Public and painters
+--     pm_public_shortlist, pm_my_place, pm_confirm_place
+--   pm_my_entry now hides scores and ranks from the artist.
+--
+-- The full statements are recorded in the database's migration history under the names above.

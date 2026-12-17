@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { PortraitMastersJudgingAdmin } from "@/components/admin/portraitmasters-judging-admin";
 import {
   REGISTRATION_LABELS, fromLocalInput, localDateTime, pmAdminClearTest, pmAdminEntries, pmAdminSaveSeason, pmAdminSeasons, pmAdminSetEntry, pmAdminSetStatus, toLocalInput,
   type FieldMode, type PmAdminEntry, type PmAdminSeason, type PmSettings, type RegistrationKey, type Sponsor,
@@ -370,6 +371,7 @@ export function PortraitMastersAdmin() {
           )}
         </div>
       ) : null}
+      {season ? <PortraitMastersJudgingAdmin season={season} onChanged={() => { void load(season.id); }} /> : null}
     </div>
     </FormCtx.Provider>
   );
