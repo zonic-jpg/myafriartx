@@ -440,7 +440,7 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
                   <legend className="text-sm font-medium">{c.label} <span className="text-muted-foreground">({c.weight}%)</span></legend>
                   <div className="flex flex-wrap gap-1">
                     {Array.from({ length: 10 }, (_, n) => n + 1).map((n) => (
-                      <button key={n} type="button" aria-pressed={draft[key] === n} data-pm-score={`${key}-${n}`} disabled={busy} onClick={() => setDraft({ ...draft, [key]: n })}
+                      <button key={n} type="button" aria-pressed={draft[key] === n} data-pm-score={`${key}-${n}`} disabled={busy} onClick={() => setDraft((d) => ({ ...d, [key]: n }))}
                         className={`min-h-11 min-w-11 rounded-md border text-sm font-semibold ${draft[key] === n ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{n}</button>
                     ))}
                   </div>
