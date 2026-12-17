@@ -181,7 +181,7 @@ export async function pmUploadImage(file: File, maxMb: number): Promise<string> 
 
 // ───────── Phase B: judges, scoring, shortlist, heat draw, places ─────────
 
-export type PmJudgeSeason = { season_id: string; name: string; scoring_open: boolean; locked: boolean; is_chair: boolean; display_name: string; criteria: Criterion[]; names_hidden: boolean; total: number; done: number };
+export type PmJudgeSeason = { kind?: "heat"; season_id: string; name: string; scoring_open: boolean; locked: boolean; is_chair: boolean; display_name: string; criteria: Criterion[]; names_hidden: boolean; total: number; done: number };
 export type PmJudgeItem = {
   entry_id: string; entry_no: number; self_portrait_url: string; works: PmWork[]; statement: string | null; name: string | null; country: string | null;
   mine: boolean; scores: Record<string, number> | null; conflict: boolean | null;
@@ -219,3 +219,63 @@ export const pmAdminHeats = (seasonId: string) => rpc<PmHeats>("pm_admin_heats",
 export const pmPublicShortlist = async (seasonId: string) => (await rpc<PmShortlist | null>("pm_public_shortlist", { p_season: seasonId })) ?? { published: false, draw_published: false, painters: [] };
 export const pmMyPlace = (seasonId: string) => rpc<PmPlace | null>("pm_my_place", { p_season: seasonId });
 export const pmConfirmPlace = (seasonId: string, take: boolean) => rpc<{ ok: boolean; confirmed: boolean }>("pm_confirm_place", { p_season: seasonId, p_take: take });
+
+// ───────── Phase C: the heat day ─────────
+
+export type PmSitter = { name: string | null; about: string | null; image_url: string | null; brand_name: string | null; brand_link: string | null };
+export type PmHeatPhoto = { kind: "canvas" | "progress" | "final"; slot: number; url: string; at: string };
+export type PmHeatPhase = "before" | "live" | "judging" | "published";
+export type PmHeatResult = { winners: string[]; judges_three: string[]; sitter_choice: string | null; peoples_choice: string[]; votes: { entry_id: string; votes: number }[]; total_votes: number; not_judged: string[] };
+export type PmWindow = { kind: "canvas" | "progress" | "final"; slot: number; label: string; opens_at: string | null; closes_at: string | null; reopened_until: string | null; open: boolean; uploaded: string | null };
+export type PmPublicHeat = {
+  heat_id: string; heat_no: number; heats: number; season_name: string; status: string; phase: PmHeatPhase; now: string;
+  scheduled_at: string | null; started_at: string | null; bell_at: string | null; painting_minutes: number; break_every: number; break_minutes: number;
+  sitter: PmSitter; reference_photos: string[]; stream: { on: boolean; url: string | null; replay_url: string | null };
+  painters: { entry_id: string; no: number; name: string; country: string; image: string; photos: PmHeatPhoto[] }[];
+  voting: { on: boolean; opens_at: string | null; closes_at: string | null; open: boolean; my_vote: string | null; signed_in: boolean };
+  result: PmHeatResult | null;
+  me: { entry_id: string; entry_no: number; proof_word: string | null; windows: PmWindow[] } | null;
+};
+export type PmHeatListItem = { heat_no: number; status: string; phase: PmHeatPhase; scheduled_at: string | null; sitter_name: string | null; sitter_image: string | null };
+export type PmRoomPainter = { entry_id: string; entry_no: number; name: string; confirmed: boolean; photos: PmHeatPhoto[]; reopened: string[]; votes: number; set_aside: number; new_account_votes: number };
+export type PmRoomHeat = {
+  id: string; heat_no: number; status: "draft" | "announced" | "live" | "published"; sitter: PmSitter; reference_photos: string[]; scheduled_at: string | null; started_at: string | null;
+  stream_on: boolean; stream_url: string | null; replay_url: string | null; proof_word: string | null; sitter_choice: string | null; result: PmHeatResult | null;
+  clock: { phase: PmHeatPhase; bell_at: string | null; final_closes_at: string | null; vote_opens_at: string | null; vote_closes_at: string | null; slots: number; painting_minutes: number; photo_interval: number };
+  painters: PmRoomPainter[]; judges: { name: string; done: number }[];
+  ranking: { entry_id: string; entry_no: number; total: number | null; first: number | null; scored: number; pos: number; tied: boolean }[] | null;
+};
+export type PmRooms = { ready: boolean; now?: string; season_streaming?: boolean; voting_on?: boolean; heats: PmRoomHeat[] };
+export type PmHeatFields = { sitter: PmSitter; reference_photos: string[]; scheduled_at: string | null; stream_on: boolean; stream_url: string | null; replay_url: string | null; proof_word: string | null };
+
+export const pmPublicHeats = async (seasonId: string) => (await rpc<PmHeatListItem[] | null>("pm_public_heats", { p_season: seasonId })) ?? [];
+export const pmPublicHeat = (seasonId: string, heatNo: number) => rpc<PmPublicHeat | null>("pm_public_heat", { p_season: seasonId, p_heat_no: heatNo });
+export const pmVote = (heatId: string, entryId: string) => rpc<{ ok: boolean }>("pm_vote", { p_heat: heatId, p_entry: entryId });
+export const pmUploadPhoto = (heatId: string, kind: string, slot: number, url: string) => rpc<{ ok: boolean }>("pm_upload_photo", { p_heat: heatId, p_kind: kind, p_slot: slot, p_url: url });
+export const pmJudgeHeats = async () =>
+  (await rpc<{ heat_id: string; season_id: string; name: string; heat_no: number; criteria: Criterion[]; total: number; done: number }[] | null>("pm_judge_heats")) ?? [];
+export const pmJudgeHeatQueue = async (heatId: string) => (await rpc<PmJudgeItem[] | null>("pm_judge_heat_queue", { p_heat: heatId })) ?? [];
+export const pmJudgeHeatScore = (heatId: string, entryId: string, scores: Record<string, number>, conflict: boolean) =>
+  rpc<{ ok: boolean }>("pm_judge_heat_score", { p_heat: heatId, p_entry: entryId, p_scores: scores, p_conflict: conflict });
+
+export const pmAdminHeatRooms = (seasonId: string) => rpc<PmRooms>("pm_admin_heat_rooms", { p_season: seasonId });
+export const pmAdminSaveHeat = (heatId: string, fields: PmHeatFields) => rpc<{ ok: boolean }>("pm_admin_save_heat", { p_heat: heatId, p_fields: fields });
+export const pmAdminHeatAction = (heatId: string, action: "announce" | "start" | "stream_on" | "stream_off") => rpc<{ ok: boolean }>("pm_admin_heat_action", { p_heat: heatId, p_action: action });
+export const pmAdminReopen = (heatId: string, entryId: string, kind: string, slot: number, reason: string) => rpc<{ ok: boolean }>("pm_admin_reopen", { p_heat: heatId, p_entry: entryId, p_kind: kind, p_slot: slot, p_reason: reason });
+export const pmAdminSitterChoice = (heatId: string, entryId: string) => rpc<{ ok: boolean }>("pm_admin_sitter_choice", { p_heat: heatId, p_entry: entryId });
+export const pmAdminVotesSetAside = (heatId: string, entryId: string, aside: boolean, reason: string | null) => rpc<{ ok: boolean; changed: number }>("pm_admin_votes_set_aside", { p_heat: heatId, p_entry: entryId, p_aside: aside, p_reason: reason });
+export const pmAdminPublishHeat = (heatId: string, order: string[] | null, reason: string | null) => rpc<{ ok: boolean }>("pm_admin_publish_heat", { p_heat: heatId, p_order: order, p_reason: reason });
+
+/** A YouTube watch, live or short link as an address a page may show inside itself; null for anything else. */
+export function youtubeEmbed(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/.exec(url);
+  return m ? `https://www.youtube.com/embed/${m[1]}` : null;
+}
+
+/** "3:59:07" from a number of milliseconds; never negative. */
+export function clockText(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${Math.floor(s / 3600)}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`;
+}

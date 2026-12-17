@@ -5,14 +5,15 @@ import { SiteNav } from "@/components/SiteNav";
 import { supabase } from "@/integrations/supabase/client";
 import {
   DECLARATIONS, blankEntry, entryToFields, localDateTime, pmGallery, pmMyEntry, pmPublicSeason, pmSaveEntry, pmUploadImage,
-  pmWithdrawEntry, wordCount, pmConfirmPlace, pmJudgeOverview, pmJudgeQueue, pmJudgeScore, pmMyPlace, pmPublicShortlist,
-  type PmJudgeItem, type PmJudgeSeason,
+  pmWithdrawEntry, wordCount, clockText, pmJudgeHeatQueue, pmJudgeHeatScore, pmJudgeHeats, pmPublicHeat, pmPublicHeats, pmUploadPhoto, pmVote, youtubeEmbed, pmConfirmPlace, pmJudgeOverview, pmJudgeQueue, pmJudgeScore, pmMyPlace, pmPublicShortlist,
+  type PmJudgeItem, type PmJudgeSeason, type PmPublicHeat, type PmWindow,
   type FieldMode, type PmEntry, type PmEntryFields, type PmPublicSeason, type PmSettings, type PmWork, type RegistrationKey,
 } from "@/lib/portraitmasters";
 
 export const Route = createFileRoute("/portraitmasters")({
   component: PortraitMastersPage,
-  validateSearch: (s: Record<string, unknown>): { enter?: boolean; judge?: boolean } => ({
+  validateSearch: (s: Record<string, unknown>): { enter?: boolean; judge?: boolean; heat?: number } => ({
+    heat: Number.isInteger(Number(s.heat)) && Number(s.heat) >= 1 && Number(s.heat) <= 12 ? Number(s.heat) : undefined,
     enter: s.enter === true || s.enter === "true" || s.enter === "1" || s.enter === 1 ? true : undefined,
     judge: s.judge === true || s.judge === "true" || s.judge === "1" || s.judge === 1 ? true : undefined,
   }),
@@ -37,7 +38,7 @@ function hours(mins: number): string {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function PortraitMastersPage() {
-  const { enter, judge } = Route.useSearch();
+  const { enter, judge, heat } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: season, isLoading, isError, refetch } = useQuery({ queryKey: ["pm", "season"], queryFn: () => pmPublicSeason(null), staleTime: 30_000 });
 
@@ -60,10 +61,12 @@ function PortraitMastersPage() {
           <p className="mt-4 text-muted-foreground">No season is open at the moment. Please come back soon.</p>
           <Link to="/" className={`${btnGhost} mt-6`}>Back to MyAfriArt</Link>
         </main>
+      ) : heat ? (
+        <HeatPage season={season} heatNo={heat} onBack={() => navigate({ search: {} })} />
       ) : enter ? (
         <EntryForm season={season} onBack={() => navigate({ search: {} })} onChanged={() => refetch()} />
       ) : (
-        <Landing season={season} onEnter={() => navigate({ search: { enter: true } })} onJudge={() => navigate({ search: { judge: true } })} />
+        <Landing season={season} onEnter={() => navigate({ search: { enter: true } })} onJudge={() => navigate({ search: { judge: true } })} onHeat={(n) => navigate({ search: { heat: n } })} />
       )}
     </div>
   );
@@ -84,11 +87,12 @@ function whoCanEnter(s: PmSettings, africa: string[]): string {
   return `Painters aged ${s.eligibility.min_age} or over who live in ${where}.${dia} One entry per artist. Entry is free.`;
 }
 
-function Landing({ season, onEnter, onJudge }: { season: PmPublicSeason; onEnter: () => void; onJudge: () => void }) {
+function Landing({ season, onEnter, onJudge, onHeat }: { season: PmPublicSeason; onEnter: () => void; onJudge: () => void; onHeat: (n: number) => void }) {
   const s = season.settings;
   const d = s.derived;
   const { data: shortlist } = useQuery({ queryKey: ["pm", "shortlist", season.id], queryFn: () => pmPublicShortlist(season.id) });
   const { data: judging = [] } = useQuery({ queryKey: ["pm", "judging"], queryFn: () => pmJudgeOverview(), enabled: season.signed_in });
+  const { data: heats = [] } = useQuery({ queryKey: ["pm", "heats", season.id], queryFn: () => pmPublicHeats(season.id), enabled: !!shortlist?.draw_published });
   const { data: gallery = [] } = useQuery({ queryKey: ["pm", "gallery", season.id], queryFn: () => pmGallery(season.id), enabled: s.gallery.on });
   const mine = season.my_entry_status;
   const daysLeft = s.entry_closes_at ? Math.ceil((new Date(s.entry_closes_at).getTime() - new Date(season.now).getTime()) / 86_400_000) : null;
@@ -199,6 +203,25 @@ function Landing({ season, onEnter, onJudge }: { season: PmPublicSeason; onEnter
             ) : null}
           </div>
         </section>
+
+        {heats.length ? (
+          <section className="py-8" data-pm-heats-list>
+            <h2 className="font-display text-3xl">The heats</h2>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+              {heats.map((h) => (
+                <button key={h.heat_no} type="button" onClick={() => onHeat(h.heat_no)} data-pm-heat-link={h.heat_no} className="overflow-hidden rounded-xl border border-border bg-card text-left">
+                  {h.sitter_image ? <img src={h.sitter_image} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" /> : null}
+                  <div className="space-y-1 p-4">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">{h.phase === "live" ? "Live now" : h.phase === "judging" ? "Judging" : h.phase === "published" ? "Result" : "Coming up"}</p>
+                    <p className="font-display text-xl">Heat {h.heat_no}</p>
+                    {h.sitter_name ? <p className="text-sm">Sitter: {h.sitter_name}</p> : null}
+                    {h.scheduled_at && h.phase === "before" ? <p className="text-xs text-muted-foreground">{localDateTime(h.scheduled_at)}</p> : null}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {shortlist?.published && shortlist.painters.length ? (
           <section className="py-10" data-pm-shortlist>
@@ -315,7 +338,13 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
       if (!alive) return;
       setSignedIn(!!data.session);
       if (!data.session) return;
-      pmJudgeOverview().then((p) => { if (!alive) return; setPanels(p); setPanel(p.find((x) => x.scoring_open) ?? p[0] ?? null); }).catch((e) => alive && setErr((e as Error).message));
+      Promise.all([pmJudgeOverview(), pmJudgeHeats()]).then(([p, hs]) => {
+        if (!alive) return;
+        // A heat waiting for scores is listed first: it is the work of the day.
+        const heatTasks: PmJudgeSeason[] = hs.map((h) => ({ kind: "heat", season_id: h.heat_id, name: h.name, scoring_open: true, locked: false, is_chair: false, display_name: "", criteria: h.criteria, names_hidden: false, total: h.total, done: h.done }));
+        const all = [...heatTasks, ...p];
+        setPanels(all); setPanel(all.find((x) => x.scoring_open) ?? all[0] ?? null);
+      }).catch((e) => alive && setErr((e as Error).message));
     }).catch(() => alive && setSignedIn(false));
     return () => { alive = false; };
   }, []);
@@ -323,7 +352,7 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
     let alive = true;
     setItems(null); setErr("");
     if (!panel || !panel.scoring_open) return;
-    pmJudgeQueue(panel.season_id).then((q) => { if (!alive) return; setItems(q); const first = q.findIndex((x) => !x.scores && !x.conflict); setAt(first < 0 ? 0 : first); }).catch((e) => alive && setErr((e as Error).message));
+    (panel.kind === "heat" ? pmJudgeHeatQueue(panel.season_id) : pmJudgeQueue(panel.season_id)).then((q) => { if (!alive) return; setItems(q); const first = q.findIndex((x) => !x.scores && !x.conflict); setAt(first < 0 ? 0 : first); }).catch((e) => alive && setErr((e as Error).message));
     return () => { alive = false; };
   }, [panel]);
   const cur = items?.[at] ?? null;
@@ -355,12 +384,13 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
   const save = async (conflict: boolean) => {
     setBusy(true); setErr(""); setSaved("");
     try {
-      await pmJudgeScore(cur.entry_id, conflict ? {} : draft, conflict);
+      if (panel.kind === "heat") await pmJudgeHeatScore(panel.season_id, cur.entry_id, conflict ? {} : draft, conflict);
+      else await pmJudgeScore(cur.entry_id, conflict ? {} : draft, conflict);
       const next = items.map((x, i) => (i === at ? { ...x, scores: conflict ? {} : { ...draft }, conflict } : x));
       setItems(next);
       const todo = next.findIndex((x, i) => i > at && !x.scores && !x.conflict);
       const anyTodo = todo >= 0 ? todo : next.findIndex((x) => !x.scores && !x.conflict);
-      if (anyTodo >= 0) { setAt(anyTodo); try { window.scrollTo({ top: 0 }); } catch { /* not essential */ } } else setSaved("Saved. You have scored every entry. You can still change a score until the shortlist is published.");
+      if (anyTodo >= 0) { setAt(anyTodo); try { window.scrollTo({ top: 0 }); } catch { /* not essential */ } } else setSaved(`Saved. You have scored every ${panel.kind === "heat" ? "portrait" : "entry"}. You can still change a score until the ${panel.kind === "heat" ? "result" : "shortlist"} is published.`);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
@@ -381,7 +411,7 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
 
       <section className="mt-6 space-y-4" data-pm-judge-entry={cur.entry_no}>
         <h2 className="font-display text-2xl">Entry No. {cur.entry_no}{cur.name ? ` · ${cur.name}` : ""}{cur.country ? ` · ${cur.country}` : ""}</h2>
-        <a href={cur.self_portrait_url} target="_blank" rel="noreferrer"><img src={cur.self_portrait_url} alt={`Self-portrait, entry ${cur.entry_no}`} className="max-h-[70vh] w-full rounded-lg border border-border object-contain" /></a>
+        <a href={cur.self_portrait_url} target="_blank" rel="noreferrer"><img src={cur.self_portrait_url} alt={`${panel.kind === "heat" ? "Finished portrait" : "Self-portrait"}, entry ${cur.entry_no}`} className="max-h-[70vh] w-full rounded-lg border border-border object-contain" /></a>
         {cur.works?.length ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {cur.works.map((w, i) => (
@@ -424,6 +454,190 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
         {!cur.mine && !complete ? <p className="text-xs text-muted-foreground">Give a score for every line to save.</p> : null}
       </section>
     </>,
+  );
+}
+
+
+/** A painter's photo for one window: one large button, built to be pressed with paint on the hands. */
+function WindowButton({ heatId, w, onSent }: { heatId: string; w: PmWindow; onSent: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const ref = useRef<HTMLInputElement>(null);
+  const send = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true); setErr("");
+    try { const url = await pmUploadImage(f, 15); await pmUploadPhoto(heatId, w.kind, w.slot, url); onSent(); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); if (ref.current) ref.current.value = ""; }
+  };
+  const until = w.reopened_until && new Date(w.reopened_until).getTime() > Date.now() ? w.reopened_until : w.closes_at;
+  return (
+    <li className={`rounded-lg border p-4 ${w.open ? "border-primary bg-primary/5" : "border-border"}`} data-pm-window={`${w.kind}-${w.slot}`} data-pm-window-open={w.open ? "yes" : "no"}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium">{w.label}</p>
+          <p className="text-xs text-muted-foreground">
+            {w.uploaded ? "Sent." : ""} {w.open ? `Open now${until ? ` until ${new Date(until).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : ""}.` : w.uploaded ? "" : w.opens_at && new Date(w.opens_at).getTime() > Date.now() ? `Opens ${localDateTime(w.opens_at)}.` : w.opens_at ? "Closed." : "Opens when the heat starts."}
+          </p>
+        </div>
+        {w.uploaded ? <a href={w.uploaded} target="_blank" rel="noreferrer"><img src={w.uploaded} alt="" className="h-16 w-14 rounded border border-border object-cover" /></a> : null}
+      </div>
+      {w.open ? (
+        <label className={`${btn} mt-3 w-full cursor-pointer py-4 text-base`}>
+          {busy ? "Sending…" : w.uploaded ? "Send a better photo" : "Take or choose the photo"}
+          <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} data-pm-window-file onChange={(e) => send(e.target.files?.[0])} />
+        </label>
+      ) : null}
+      {err ? <p className="mt-2 text-sm text-destructive" role="alert" data-pm-window-error>{err}</p> : null}
+    </li>
+  );
+}
+
+/** One heat, in its three states: before (the sitter and the date), live (clock, photos, vote), after (the result). */
+function HeatPage({ season, heatNo, onBack }: { season: PmPublicSeason; heatNo: number; onBack: () => void }) {
+  const { data: heat, isLoading, refetch } = useQuery({
+    queryKey: ["pm", "heat", season.id, heatNo], queryFn: () => pmPublicHeat(season.id, heatNo),
+    refetchInterval: (q) => { const d = q.state.data as PmPublicHeat | null | undefined; return d && d.phase !== "published" && d.status !== "draft" ? 20_000 : false; },
+  });
+  const [tick, setTick] = useState(0);
+  const [voteBusy, setVoteBusy] = useState("");
+  const [voteErr, setVoteErr] = useState("");
+  // The site's clock is the official time: the page keeps the difference between the server's clock and this device's.
+  const offset = useMemo(() => (heat?.now ? new Date(heat.now).getTime() - Date.now() : 0), [heat?.now]);
+  useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
+  void tick; // re-renders once a second so the clock moves
+  const now = Date.now() + offset;
+
+  const head = (
+    <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6">
+      <button type="button" className="text-sm underline underline-offset-2" data-pm-heat-back onClick={onBack}>← Back to {season.settings.name}</button>
+    </div>
+  );
+  if (isLoading) return <>{head}<main className="mx-auto max-w-5xl px-4 py-8 sm:px-6"><p className="text-sm text-muted-foreground">Loading the heat…</p></main></>;
+  if (!heat) return <>{head}<main className="mx-auto max-w-5xl px-4 py-8 sm:px-6" data-pm-heat-none><h1 className="font-display text-3xl">Heat {heatNo}</h1><p className="mt-3 text-muted-foreground">This heat has not been announced yet.</p></main></>;
+
+  const bell = heat.bell_at ? new Date(heat.bell_at).getTime() : 0;
+  const left = bell - now;
+  const res = heat.result;
+  const nameOf = (id: string | null | undefined) => heat.painters.find((p) => p.entry_id === id)?.name ?? "";
+  const embed = youtubeEmbed(heat.phase === "live" ? heat.stream.url : heat.stream.replay_url);
+  const link = heat.phase === "live" ? heat.stream.url : heat.stream.replay_url;
+  const vote = async (entryId: string) => {
+    setVoteBusy(entryId); setVoteErr("");
+    try { await pmVote(heat.heat_id, entryId); await refetch(); } catch (e) { setVoteErr((e as Error).message); } finally { setVoteBusy(""); }
+  };
+  const votesFor = (id: string) => res?.votes.find((v) => v.entry_id === id)?.votes ?? 0;
+
+  return (
+    <>
+      <PreviewNote season={season} />
+      {head}
+      <main className="mx-auto max-w-5xl space-y-8 px-4 pb-20 pt-4 sm:px-6" data-pm-heat={heat.heat_no} data-pm-heat-phase={heat.phase}>
+        <header>
+          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{heat.season_name} · Heat {heat.heat_no} of {heat.heats}</p>
+          <h1 className="mt-2 font-display text-4xl">{heat.phase === "before" ? `Heat ${heat.heat_no}` : heat.phase === "live" ? "Live: the painters are at work" : heat.phase === "judging" ? "The bell has gone" : `Heat ${heat.heat_no}: the result`}</h1>
+          {heat.phase === "before" && heat.scheduled_at ? <p className="mt-2 text-lg" data-pm-heat-when>{localDateTime(heat.scheduled_at)} (your local time). {plural(heat.painters.length, "painter")}, {hours(heat.painting_minutes)} on the clock.</p> : null}
+          {heat.phase === "judging" ? <p className="mt-2 text-muted-foreground">The judges are scoring the finished portraits and the sitter is choosing a favourite. The result will be published here.</p> : null}
+        </header>
+
+        {heat.me && heat.phase !== "published" ? (
+          <section className="rounded-xl border-2 border-primary p-5" data-pm-painter-panel>
+            <h2 className="font-display text-2xl">Your photos, No. {heat.me.entry_no}</h2>
+            {heat.me.proof_word ? <p className="mt-1 text-sm">Today's proof word is <b data-pm-proof-word>{heat.me.proof_word}</b>. Write it on paper and place it beside your blank canvas for the first photo.</p> : <p className="mt-1 text-sm text-muted-foreground">The proof word appears here 30 minutes before the start.</p>}
+            <ul className="mt-4 space-y-3">{heat.me.windows.map((w) => <WindowButton key={`${w.kind}-${w.slot}`} heatId={heat.heat_id} w={w} onSent={() => refetch()} />)}</ul>
+            <p className="mt-3 text-xs text-muted-foreground">Each photo can be sent only while its window is open, and is stamped with the site's time. A missing final photo means the portrait is not judged. If you lose power or connection, tell the organisers at once.</p>
+          </section>
+        ) : null}
+
+        {heat.phase === "live" ? (
+          <section className="grid gap-4 md:grid-cols-[2fr_1fr]" data-pm-live>
+            <div>
+              {heat.stream.on && embed ? (
+                <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black"><iframe title="Live stream" src={embed} className="h-full w-full" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen data-pm-stream-frame /></div>
+              ) : heat.stream.on && link ? (
+                <a href={link} target="_blank" rel="noreferrer" className={btn} data-pm-stream-link>Watch the live stream</a>
+              ) : (
+                <p className="rounded-xl border border-border bg-card p-4 text-sm" data-pm-stream-off>This heat is running on the clock and the painters' photos. There is no live video{heat.stream.on ? " yet" : ""}.</p>
+              )}
+            </div>
+            <div className="rounded-xl border border-border bg-card p-5 text-center" data-pm-clock>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">{left > 0 ? "Time left" : "The bell has gone"}</p>
+              <p className="mt-1 font-display text-5xl tabular-nums" data-pm-clock-left>{clockText(left)}</p>
+              <p className="mt-2 text-xs text-muted-foreground">The sitter rests {heat.break_minutes} minutes in every {heat.break_every}. The clock keeps running.</p>
+            </div>
+          </section>
+        ) : null}
+        {heat.phase !== "live" && link ? (embed ? <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black"><iframe title="Replay" src={embed} className="h-full w-full" allowFullScreen data-pm-replay-frame /></div> : <a href={link} target="_blank" rel="noreferrer" className={btnGhost} data-pm-replay-link>Watch the replay</a>) : null}
+
+        {heat.sitter?.name ? (
+          <section className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:grid-cols-[160px_1fr]" data-pm-sitter>
+            {heat.sitter.image_url ? <img src={heat.sitter.image_url} alt={heat.sitter.name} className="aspect-[4/5] w-full rounded-lg object-cover" /> : null}
+            <div>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">The sitter</p>
+              <h2 className="font-display text-2xl">{heat.sitter.name}</h2>
+              {heat.sitter.about ? <p className="mt-2 text-sm leading-relaxed">{heat.sitter.about}</p> : null}
+              {heat.sitter.brand_name ? (
+                <p className="mt-3 text-sm" data-pm-sitter-brand>Dressed by <b>{heat.sitter.brand_name}</b>.{" "}
+                  {heat.sitter.brand_link ? <a href={heat.sitter.brand_link} target="_blank" rel="noreferrer" className="underline underline-offset-2">Shop the sitter's look</a> : null}</p>
+              ) : null}
+              {heat.reference_photos.length ? (
+                <div className="mt-3 flex gap-2" data-pm-reference>{heat.reference_photos.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Reference photograph of the pose" className="h-20 w-16 rounded border border-border object-cover" /></a>)}</div>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {res ? (
+          <section className="rounded-xl border border-border bg-card p-5" data-pm-result>
+            <h2 className="font-display text-2xl">Result</h2>
+            <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div><dt className="text-xs uppercase tracking-wide text-muted-foreground">Heat winner{res.winners.length > 1 ? "s" : ""}</dt><dd className="font-display text-xl" data-pm-result-winner>{res.winners.map(nameOf).join(", ")}</dd></div>
+              <div><dt className="text-xs uppercase tracking-wide text-muted-foreground">The judges' three</dt><dd data-pm-result-three>{res.judges_three.map(nameOf).join(", ")}</dd></div>
+              <div><dt className="text-xs uppercase tracking-wide text-muted-foreground">The sitter's choice</dt><dd data-pm-result-sitter>{nameOf(res.sitter_choice)}</dd></div>
+              {heat.voting.on ? <div><dt className="text-xs uppercase tracking-wide text-muted-foreground">People's Choice{res.peoples_choice.length > 1 ? " (a tie)" : ""}</dt><dd data-pm-result-people>{res.peoples_choice.length ? res.peoples_choice.map(nameOf).join(" and ") : "No votes were cast"}{res.total_votes ? ` · ${res.total_votes} vote${res.total_votes === 1 ? "" : "s"} in all` : ""}</dd></div> : null}
+            </dl>
+          </section>
+        ) : null}
+
+        <section data-pm-heat-painters>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-2xl">{heat.phase === "before" ? "The painters" : "The easels"}</h2>
+            {heat.voting.on && heat.started_at && !res ? (
+              <p className="text-sm text-muted-foreground" data-pm-vote-status>
+                {heat.voting.open ? `Vote for the People's Choice. One vote, and you can move it until ${heat.voting.closes_at ? new Date(heat.voting.closes_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "voting closes"}.`
+                  : heat.voting.opens_at && new Date(heat.voting.opens_at).getTime() > now ? `Voting opens at ${new Date(heat.voting.opens_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}.` : "Voting has closed."}
+              </p>
+            ) : null}
+          </div>
+          {voteErr ? <p className="mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert" data-pm-vote-error>{voteErr}</p> : null}
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {heat.painters.map((p) => {
+              const latest = p.photos[p.photos.length - 1];
+              const final = p.photos.find((x) => x.kind === "final");
+              const show = (res || heat.phase === "judging" ? final : latest) ?? latest;
+              const mine = heat.voting.my_vote === p.entry_id;
+              return (
+                <figure key={p.entry_id} className={`overflow-hidden rounded-lg border bg-card ${res?.winners.includes(p.entry_id) ? "border-primary" : "border-border"}`} data-pm-easel={p.no}>
+                  <a href={(show?.url ?? p.image)} target="_blank" rel="noreferrer">
+                    <img src={show?.url ?? p.image} alt={show ? `Portrait in progress by ${p.name}` : `Self-portrait by ${p.name}`} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                  </a>
+                  <figcaption className="space-y-1 p-3 text-sm">
+                    <div className="font-medium">{p.name}</div>
+                    <div className="text-xs text-muted-foreground">{p.country}{heat.phase === "before" ? "" : show ? ` · ${show.kind === "final" ? "final" : `photo ${show.slot}`}, ${new Date(show.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : " · no photo yet"}{res?.not_judged.includes(p.entry_id) ? " · no final photo, not judged" : ""}</div>
+                    {res && heat.voting.on ? <div className="text-xs" data-pm-easel-votes>{votesFor(p.entry_id)} vote{votesFor(p.entry_id) === 1 ? "" : "s"}{res.total_votes ? ` (${Math.round((votesFor(p.entry_id) / res.total_votes) * 100)}%)` : ""}</div> : null}
+                    {heat.voting.open ? (
+                      heat.voting.signed_in ? (
+                        heat.me?.entry_id === p.entry_id ? null :
+                        <button type="button" className={mine ? btn : btnGhost} data-pm-vote={p.no} aria-pressed={mine} disabled={!!voteBusy || mine} onClick={() => vote(p.entry_id)}>{voteBusy === p.entry_id ? "Saving…" : mine ? "Your vote" : heat.voting.my_vote ? "Move my vote here" : "Vote"}</button>
+                      ) : <Link to="/login" search={{ redirect: `/portraitmasters?heat=${heat.heat_no}` }} className={btnGhost} data-pm-vote-signin>Sign in to vote</Link>
+                    ) : null}
+                  </figcaption>
+                </figure>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+    </>
   );
 }
 

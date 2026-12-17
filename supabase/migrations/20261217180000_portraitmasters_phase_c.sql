@@ -1,0 +1,19 @@
+-- Applied to the live database on 17 December 2026 as: portraitmasters_phase_c, portraitmasters_reopen_only_a_closed_window
+--
+-- PortraitMasters Africa, phase C: the heat day.
+--
+--   Tables (row level security on, no direct access)
+--     pm_heats    one row per heat: sitter, MyYanga brand, reference photographs, time, stream switch and links, proof word, result
+--     pm_photos   each painter's blank-canvas, progress and final photo, stamped with the server's time
+--     pm_reopens  a window reopened once for a painter, with the reason
+--     pm_votes    one row per member per heat (a second vote is impossible; the vote can be moved until voting closes)
+--   Clock and windows
+--     pm_heat_clock(heat)   bell, final-photo close, vote open and close, phase (before, live, judging, published)
+--     pm_window(heat, entry, kind, slot)
+--   Admin
+--     pm_admin_heat_rooms, pm_admin_save_heat, pm_admin_heat_action (announce, start, stream on or off), pm_admin_reopen (only a closed window, once),
+--     pm_admin_sitter_choice, pm_admin_votes_set_aside, pm_admin_publish_heat (judging complete, voting closed, sitter's choice recorded, ties decided)
+--   Painters: pm_upload_photo      Members: pm_vote      Judges: pm_judge_heats, pm_judge_heat_queue, pm_judge_heat_score
+--   Public: pm_public_heats, pm_public_heat (vote counts appear only in a published result)
+--
+-- The full statements are recorded in the database's migration history under the names above.

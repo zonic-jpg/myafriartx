@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { PortraitMastersJudgingAdmin } from "@/components/admin/portraitmasters-judging-admin";
+import { PortraitMastersHeatsAdmin } from "@/components/admin/portraitmasters-heats-admin";
 import {
   REGISTRATION_LABELS, fromLocalInput, localDateTime, pmAdminClearTest, pmAdminEntries, pmAdminSaveSeason, pmAdminSeasons, pmAdminSetEntry, pmAdminSetStatus, toLocalInput,
   type FieldMode, type PmAdminEntry, type PmAdminSeason, type PmSettings, type RegistrationKey, type Sponsor,
@@ -106,6 +107,7 @@ export function PortraitMastersAdmin() {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
   const [entries, setEntries] = useState<PmAdminEntry[] | null>(null);
+  const [ver, setVer] = useState(0); // bumped when judging or the draw changes, so the control room below reloads
 
   const load = async (keep?: string | null) => {
     try {
@@ -371,7 +373,8 @@ export function PortraitMastersAdmin() {
           )}
         </div>
       ) : null}
-      {season ? <PortraitMastersJudgingAdmin season={season} onChanged={() => { void load(season.id); }} /> : null}
+      {season ? <PortraitMastersJudgingAdmin season={season} onChanged={() => { setVer((v) => v + 1); void load(season.id); }} /> : null}
+      {season ? <PortraitMastersHeatsAdmin key={`${season.id}:${ver}`} season={season} /> : null}
     </div>
     </FormCtx.Provider>
   );
