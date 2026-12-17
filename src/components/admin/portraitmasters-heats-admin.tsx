@@ -57,7 +57,8 @@ function HeatCard({ h, season, now, votingOn, seasonStreaming, reload }: { h: Pm
   const run = async (label: string, fn: () => Promise<unknown>, done: string, confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return false;
     setBusy(label); setMsg(null);
-    try { await fn(); setMsg({ ok: true, text: done }); await reload(); return true; }
+    // The screen is refreshed first, so the message never sits beside stale figures.
+    try { await fn(); await reload(); setMsg({ ok: true, text: done }); return true; }
     catch (e) { setMsg({ ok: false, text: (e as Error).message }); return false; }
     finally { setBusy(""); }
   };

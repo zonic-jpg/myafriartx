@@ -418,7 +418,7 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
 
       <section className="mt-6 space-y-4" data-pm-judge-entry={cur.entry_no}>
         <h2 className="font-display text-2xl">Entry No. {cur.entry_no}{cur.name ? ` · ${cur.name}` : ""}{cur.country ? ` · ${cur.country}` : ""}</h2>
-        <a href={cur.self_portrait_url} target="_blank" rel="noreferrer"><img src={cur.self_portrait_url} alt={`${panel.kind === "heat" ? "Finished portrait" : "Self-portrait"}, entry ${cur.entry_no}`} className="max-h-[70vh] w-full rounded-lg border border-border object-contain" /></a>
+        <a href={cur.self_portrait_url} target="_blank" rel="noreferrer"><img src={cur.self_portrait_url} alt={`${panel.kind === "heat" ? "Finished portrait" : "Self-portrait"}, entry ${cur.entry_no}`} className="h-[60vh] w-full rounded-lg border border-border bg-muted object-contain" /></a>
         {cur.works?.length ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {cur.works.map((w, i) => (

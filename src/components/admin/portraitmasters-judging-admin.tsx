@@ -36,7 +36,7 @@ export function PortraitMastersJudgingAdmin({ season, onChanged }: { season: PmA
   const run = async (label: string, fn: () => Promise<unknown>, done: string | ((r: unknown) => string), confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return;
     setBusy(label); setMsg(null);
-    try { const r = await fn(); setMsg({ ok: true, text: typeof done === "function" ? done(r) : done }); await load(); onChanged(); }
+    try { const r = await fn(); await load(); setMsg({ ok: true, text: typeof done === "function" ? done(r) : done }); onChanged(); }
     catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
     finally { setBusy(""); }
   };
