@@ -1,0 +1,19 @@
+-- Applied to the live project on 19 Dec 2026 as "artist_accounts_and_notify_emails". This file is a record, not a re-run script.
+--
+-- Artist accounts
+--   artist_profiles: one row per sign-in (artist name, country, city, medium, a page about them, and the public
+--   artist page it is joined to). Members read their own row; all writes go through the functions below.
+--   artwork_submissions.artist_id, and a before-insert step (artwork_submissions_set_owner) that records who uploaded
+--   a piece and, when the name matches their profile, which artist page it belongs to. A visitor cannot claim an owner.
+--   my_artist_profile(): the signed-in member's profile, payout summary (bank, last four digits, confirmed name) and uploads.
+--   save_my_artist_profile(name, country, city, medium, website): creates or updates it; the name is fixed once joined.
+--
+-- NotifyMe by email
+--   notify_preferences gains email_enabled (off until the member ticks it), email_min_gap_days and email_last_sent_at.
+--   notify_secrets holds the signing key for stop links and the key the hourly mailer presents. No one can read it.
+--   notify_email_feedback holds the reason a member gave; only admin_notify_email_feedback() reads it.
+--   notify_email_stop_options / notify_email_keep / notify_email_stop: the stop page. A reason is required,
+--   fewer emails are offered first (several a week to weekly, weekly to monthly), then the emails stop.
+--   notify_email_due(): who is owed an email now. Answers only the site's own mailer.
+--   The scheduled job "maa-notify-reel-mail" calls the notify-reel-mail function at seven minutes past each hour,
+--   08:00 to 19:00 UTC (9am to 8pm Lagos).
