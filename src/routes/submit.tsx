@@ -103,13 +103,23 @@ function FieldError({ message }: { message?: string }) {
 }
 
 function SubmitPage() {
-  const [step, setStep] = useState(() => loadSubmitDraft()?.step ?? 0);
-  const [image, setImage] = useState<string | null>(() => loadSubmitDraft()?.image ?? null);
+  // The page is first drawn on the server, which has no saved draft. So the first draw in the browser starts
+  // empty as well, and the saved draft is put back straight after. Reading it during the first draw made the
+  // two disagree whenever a draft existed.
+  const [step, setStep] = useState(0);
+  const [image, setImage] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
-  const [draft, setDraft] = useState<SubmissionDraft>(() => ({
-    ...EMPTY,
-    ...(loadSubmitDraft()?.draft ?? {}),
-  }));
+  const [draft, setDraft] = useState<SubmissionDraft>(EMPTY);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const kept = loadSubmitDraft();
+    if (kept) {
+      setStep(Math.max(0, Math.min(STEPS.length - 1, Number(kept.step) || 0)));
+      setImage(kept.image ?? null);
+      setDraft((d) => ({ ...EMPTY, ...(kept.draft ?? {}), artistName: kept.draft?.artistName || d.artistName }));
+    }
+    setRestored(true);
+  }, []);
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
@@ -154,9 +164,9 @@ function SubmitPage() {
   // Save on every change so a refresh, back-button, or crash mid-flow doesn't
   // lose what's been entered. Skipped once submitted — that draft is done.
   useEffect(() => {
-    if (submittedId) return;
+    if (submittedId || !restored) return;
     saveSubmitDraft({ step, draft, image });
-  }, [step, draft, image, submittedId]);
+  }, [step, draft, image, submittedId, restored]);
 
   const errors = useMemo(() => validateSubmission(draft, image), [draft, image]);
   const set = (patch: Partial<SubmissionDraft>) => setDraft((d) => ({ ...d, ...patch }));
