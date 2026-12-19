@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteNav } from "@/components/SiteNav";
+import { publicMessage } from "@/lib/public-message";
 import { AFRICA, REST_OF_WORLD, canonicalCountry } from "@/lib/countries";
 import { MEDIA } from "@/lib/mediums";
 import { fetchMyArtistProfile, saveMyArtistProfile, type ArtistProfile } from "@/lib/artist-account";
@@ -26,10 +27,8 @@ const day = (iso: string | null | undefined) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 };
-const errText = (e: unknown, fallback: string) => {
-  const m = e instanceof Error ? e.message : "";
-  return m && m.length < 200 && !/[{}<>]|fetch|network|supabase/i.test(m) ? m : fallback;
-};
+// The site's own wording for errors: a dropped connection or an expired sign-in reads the same in every browser.
+const errText = (e: unknown, fallback: string) => publicMessage(e, fallback);
 
 function ArtistAccountPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
