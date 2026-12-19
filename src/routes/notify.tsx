@@ -10,6 +10,7 @@ import {
   generateMyReelNow,
 } from "@/lib/notify.functions";
 import { SiteNav } from "@/components/SiteNav";
+import { MEDIA as SHARED_MEDIA } from "@/lib/mediums";
 
 export const Route = createFileRoute("/notify")({
   head: () => ({ meta: [{ title: "NotifyMe — MyAfriArt" }] }),
@@ -22,15 +23,8 @@ function NotifyRoute() {
   return inner.length ? <Outlet /> : <NotifyPage />;
 }
 
-const MEDIA = [
-  "oil",
-  "watercolor",
-  "pastel",
-  "sculpture",
-  "photograph",
-  "print",
-  "mixed_media",
-] as const;
+// Every medium the site offers, with the same names used everywhere else.
+const MEDIA = SHARED_MEDIA;
 const GENDERS = ["male", "female", "other"] as const;
 
 function NotifyPage() {
@@ -146,7 +140,7 @@ function NotifyInner() {
       <main className="mx-auto max-w-3xl px-6 py-10">
         <h1 className="font-display text-3xl">NotifyMe</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Get a curated 12-pane reel of African art tuned to your taste. Your next reel is waiting
+          Get a curated reel of African art tuned to your taste, up to 12 pieces at a time. Your next reel is waiting
           in the app each time one is due. Email delivery is not switched on yet.
         </p>
 
@@ -181,14 +175,15 @@ function NotifyInner() {
           <div>
             <div className="font-medium">Categories</div>
             <div className="mt-2 flex flex-wrap gap-2">
-              {MEDIA.map((m) => (
+              {MEDIA.map(({ value: m, label: mLabel }) => (
                 <button
                   key={m}
                   type="button"
+                  data-notify-category={m}
                   onClick={() => toggle(categories, setCategories, m)}
-                  className={`rounded-full border px-3 py-1 text-xs capitalize ${categories.includes(m) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+                  className={`rounded-full border px-3 py-1 text-xs ${categories.includes(m) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
                 >
-                  {m.replace("_", " ")}
+                  {mLabel}
                 </button>
               ))}
             </div>

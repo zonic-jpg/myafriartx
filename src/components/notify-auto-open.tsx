@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { getUndeliveredReel, markReelDelivered } from "@/lib/notify.functions";
 
 const SEEN_KEY = "notify_autoopen_seen_v1";
 
 /**
  * Once per browser session, checks if the signed-in user has an undelivered reel
- * (status != viewed, never opened). If so, marks it delivered and navigates to it.
+ * (status != viewed, never opened). If so, marks it delivered and says so in a small notice with an
+ * "Open reel" button. The member stays on the page they opened; nothing is opened for them.
  */
 export function NotifyAutoOpen() {
   const navigate = useNavigate();
@@ -34,7 +36,10 @@ export function NotifyAutoOpen() {
         if (cancelled || !reelId) return;
         sessionStorage.setItem(SEEN_KEY, "1");
         await markDelivered({ data: { id: reelId } });
-        navigate({ to: "/notify/reel/$id", params: { id: reelId } });
+        toast("Your new MyAfriArt reel is ready", {
+          duration: 15000,
+          action: { label: "Open reel", onClick: () => navigate({ to: "/notify/reel/$id", params: { id: reelId } }) },
+        });
       } catch {
         // Silent — non-critical.
       }

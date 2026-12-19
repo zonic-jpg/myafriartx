@@ -1,4 +1,5 @@
 import { mediumKey, mediumLabel, mediumMatches } from "@/lib/mediums";
+import { canonicalCountry, sameCountry } from "@/lib/countries";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -679,9 +680,16 @@ function Landing() {
     const prices = artworks
       .map((a) => priceInUsd(typeof a.price === "number" ? a.price : null, a.currency, usdToNgn))
       .filter((n): n is number => n !== null);
+    // One entry per country, spelled one way. Text that is not a country (a city, a state, a typing slip)
+    // is not offered as a country.
     const mergedCountries = Array.from(
-      new Set([...AFRICAN_COUNTRIES, ...set(artworks.map((a) => a.artist?.country))]),
-    ).sort();
+      new Set([
+        ...AFRICAN_COUNTRIES,
+        ...[...artworks.map((a) => a.artist?.country), ...catalogueArtists.map((ca) => ca.country)]
+          .map((c) => canonicalCountry(c))
+          .filter((c): c is string => !!c),
+      ]),
+    ).sort((x, y) => x.localeCompare(y));
     const mergedGenders = Array.from(
       new Set([...ALL_GENDERS, ...set(artworks.map((a) => a.artist?.gender))]),
     );
@@ -731,7 +739,7 @@ function Landing() {
     const selectedMatches = (selected: string[], value: string | null | undefined) =>
       selected.length === 0 || selected.some((s) => clean(s) === clean(value));
     const artistMatches = (artist: ArtworkRow["artist"]) => {
-      if (!selectedMatches(filters.countries, artist?.country)) return false;
+      if (filters.countries.length && !filters.countries.some((c) => sameCountry(c, artist?.country))) return false;
       if (!selectedMatches(filters.genders, artist?.gender)) return false;
       if (!selectedMatches(filters.cities, artist?.domicile_city)) return false;
       if (!selectedMatches(filters.artists, artist?.name)) return false;
@@ -790,7 +798,7 @@ function Landing() {
       gender?: string | null;
       domicile_city?: string | null;
     }) => {
-      if (!selectedMatches(filters.countries, artist?.country)) return false;
+      if (filters.countries.length && !filters.countries.some((c) => sameCountry(c, artist?.country))) return false;
       if (!selectedMatches(filters.genders, artist?.gender)) return false;
       if (!selectedMatches(filters.cities, artist?.domicile_city)) return false;
       if (!selectedMatches(filters.artists, artist?.name)) return false;
@@ -858,7 +866,26 @@ function Landing() {
         });
       }
     }
-    return Array.from(map.values()).sort((x, y) => x.artist.name.localeCompare(y.artist.name));
+    // The same artist can arrive twice, once with works and once as a bare profile. Show one card:
+    // the one with works, filled in from the other where it has gaps.
+    const byName = new Map<string, ArtistEntry>();
+    for (const entry of map.values()) {
+      const nameKey = `${clean(entry.artist.name)}|${clean(canonicalCountry(entry.artist.country) ?? entry.artist.country)}`;
+      const held = byName.get(nameKey);
+      if (!held) {
+        byName.set(nameKey, entry);
+        continue;
+      }
+      const keep = entry.pieceCount > held.pieceCount ? entry : held;
+      const other = keep === entry ? held : entry;
+      byName.set(nameKey, {
+        ...keep,
+        portraitUrl: keep.portraitUrl ?? other.portraitUrl ?? null,
+        primaryMedium: keep.primaryMedium ?? other.primaryMedium ?? null,
+        profileStatus: keep.profileStatus ?? other.profileStatus ?? null,
+      });
+    }
+    return Array.from(byName.values()).sort((x, y) => x.artist.name.localeCompare(y.artist.name));
   }, [artworks, catalogueArtists, filters, scope, usdToNgn]);
 
   const requestLounge = () => {

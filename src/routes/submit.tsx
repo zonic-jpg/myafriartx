@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AFRICA, REST_OF_WORLD, canonicalCountry } from "@/lib/countries";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -136,7 +137,7 @@ function SubmitPage() {
       const url = await fileToDownscaledDataUrl(file);
       setImage(url);
       try {
-        set({ palette: await extractPalette(url) });
+        set({ palette: await extractPalette(url, 8) });
       } catch {
         /* palette is optional */
       }
@@ -260,7 +261,7 @@ function SubmitPage() {
                     <button
                       type="button"
                       className="text-xs text-primary underline"
-                      onClick={() => void extractPalette(image).then((palette) => set({ palette })).catch(() => undefined)}
+                      onClick={() => void extractPalette(image, 8).then((palette) => set({ palette })).catch(() => undefined)}
                     >
                       Detect from photo again
                     </button>
@@ -398,12 +399,20 @@ function SubmitPage() {
               </div>
               <div>
                 <label className={label}>Country of origin</label>
-                <input
+                <select
                   className={input}
-                  value={draft.countryOfOrigin}
+                  data-submit-country
+                  value={canonicalCountry(draft.countryOfOrigin) ?? ""}
                   onChange={(e) => set({ countryOfOrigin: e.target.value })}
-                  placeholder="Nigeria"
-                />
+                >
+                  <option value="">Choose a country</option>
+                  <optgroup label="Africa">
+                    {AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </optgroup>
+                  <optgroup label="Rest of the world">
+                    {REST_OF_WORLD.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </optgroup>
+                </select>
                 <FieldError message={show("countryOfOrigin")} />
               </div>
               <div>

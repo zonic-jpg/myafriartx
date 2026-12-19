@@ -1,5 +1,6 @@
 // NotifyMe server functions: preferences, reels, sponsor panes, generator.
 import { createServerFn } from "@tanstack/react-start";
+import { MEDIA_VALUES } from "@/lib/mediums";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -10,15 +11,8 @@ const __get_admin = () =>
 const assertAdmin = async (...__a: any[]): Promise<any> =>
   ((await import("./auth-helpers.server")).assertAdmin as any)(...__a);
 
-const MEDIA = [
-  "oil",
-  "watercolor",
-  "pastel",
-  "sculpture",
-  "photograph",
-  "print",
-  "mixed_media",
-] as const;
+// Every medium the site offers (see lib/mediums), so a member can ask for any of them.
+const MEDIA = MEDIA_VALUES as [string, ...string[]];
 const GENDERS = ["male", "female", "other"] as const;
 const REEL_ARTWORK_COUNT = 10;
 const REEL_SPONSOR_COUNT = 2;
@@ -63,7 +57,7 @@ export const getNotifyPreferences = createServerFn({ method: "GET" })
 const PrefsIn = z.object({
   enabled: z.boolean(),
   frequency_per_week: z.number().int().min(1).max(14),
-  categories: z.array(z.enum(MEDIA)).max(7),
+  categories: z.array(z.enum(MEDIA)).max(MEDIA.length),
   countries: z.array(z.string().min(1).max(64)).max(40),
   genders: z.array(z.enum(GENDERS)).max(3),
   artist_age_min: z.number().int().min(0).max(120).nullable(),
@@ -90,7 +84,7 @@ export const upsertNotifyPreferences = createServerFn({ method: "POST" })
     };
     const { error } = await context.supabase
       .from("notify_preferences")
-      .upsert(patch, { onConflict: "user_id" });
+      .upsert(patch as any, { onConflict: "user_id" });
     if (error) throw new Error(error.message);
     return { ok: true, frequency_per_week: freq };
   });
@@ -106,7 +100,17 @@ export const listMyReels = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw new Error(error.message);
-    return { reels: data ?? [], unread: (data ?? []).filter((r: any) => !r.viewed_at).length };
+    // How many pieces each reel really holds (a reel has as many as matched, up to twelve).
+    const counts: Record<string, number> = {};
+    const ids = (data ?? []).map((r: any) => r.id);
+    if (ids.length) {
+      const { data: panes } = await context.supabase.from("notify_reel_panes").select("reel_id").in("reel_id", ids);
+      for (const p of (panes ?? []) as any[]) counts[p.reel_id] = (counts[p.reel_id] ?? 0) + 1;
+    }
+    return {
+      reels: (data ?? []).map((r: any) => ({ ...r, pane_count: counts[r.id] ?? 0 })),
+      unread: (data ?? []).filter((r: any) => !r.viewed_at).length,
+    };
   });
 
 export const getReel = createServerFn({ method: "GET" })

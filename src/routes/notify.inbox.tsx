@@ -61,7 +61,7 @@ function InboxPage() {
                   className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-accent"
                 >
                   <div>
-                    <div className="font-medium">Reel · 12 panes</div>
+                    <div className="font-medium" data-reel-count={r.pane_count ?? 0}>{r.pane_count ? `Reel · ${r.pane_count} ${r.pane_count === 1 ? "piece" : "pieces"}` : "Reel"}</div>
                     <div className="text-xs text-muted-foreground">
                       {new Date(r.created_at).toLocaleString()} · {r.status}
                     </div>

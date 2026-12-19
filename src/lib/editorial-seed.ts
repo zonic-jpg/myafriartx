@@ -18,7 +18,7 @@ export const FEATURED_SEED_ARTISTS: any[] = [
     gender: "Male",
     domicile_city: "Ile-Ife",
     date_of_birth: "1981-04-07",
-    portrait_url: publicPaneAssets.artist,
+    portrait_url: null,
     bio: "Contemporary Nigerian sculptor known for synergetic scrap-metal forms. Founder of the Scrap Art Museum in Ile-Ife (est. 2020), transforming discarded metal into animal anatomies and public sculpture. Alumni of Auchi Polytechnic and Obafemi Awolowo University; works held in museum collections across Nigeria, the US, Qatar, Azerbaijan and Bahrain.",
     view_count: 1280,
   },
