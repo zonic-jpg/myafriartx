@@ -47,6 +47,7 @@ export const NAV_LINKS: { to: string; label: string }[] = [
   { to: "/auction", label: "Auctions" },
   { to: "/studio", label: "Stage a room" },
   { to: "/submit", label: "Submit work" },
+  { to: "/artist-account", label: "My artist profile" },
   { to: "/notify", label: "NotifyMe" },
   { to: "/renders", label: "My renders" },
   { to: "/buyback", label: "Sell with buyback" },
@@ -211,7 +212,7 @@ export function SiteNav({
   const brand = tone === "brand";
   const linkCls = brand ? "text-white/85 hover:text-white" : "text-muted-foreground hover:text-foreground";
   const inline = NAV_LINKS.filter((l) => ["/", "/auction", "/lounge", "/events", "/studio", "/submit"].includes(l.to));
-  const account = NAV_LINKS.filter((l) => ["/notify", "/renders", "/buyback", "/verification", "/disputes"].includes(l.to));
+  const account = NAV_LINKS.filter((l) => ["/artist-account", "/notify", "/renders", "/buyback", "/verification", "/disputes"].includes(l.to));
 
   return (
     <>

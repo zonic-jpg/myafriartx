@@ -15,6 +15,8 @@ import {
 } from "@/lib/submissions";
 import { publicMessage } from "@/lib/public-message";
 import { SiteNav } from "@/components/SiteNav";
+import { supabase } from "@/integrations/supabase/client";
+import { fetchMyArtistProfile, saveMyArtistProfile, type ArtistProfile } from "@/lib/artist-account";
 
 export const Route = createFileRoute("/submit")({
   head: () => ({ meta: [{ title: "Submit your work — MyAfriArt" }] }),
@@ -112,6 +114,43 @@ function SubmitPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
 
+  // A signed-in artist's details come from their account, so they are not typed again on every upload.
+  const [authed, setAuthed] = useState(false);
+  const [profile, setProfile] = useState<ArtistProfile | null>(null);
+  const [asOther, setAsOther] = useState(false);
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!on || !data.session) return;
+        setAuthed(true);
+        const email = data.session.user.email ?? "";
+        const meta = (data.session.user.user_metadata ?? {}) as Record<string, unknown>;
+        let p = await fetchMyArtistProfile();
+        // Details given at sign-up become the profile the first time the artist comes here.
+        if (!p && typeof meta.artist_name === "string" && meta.artist_name.trim().length >= 2 && typeof meta.artist_country === "string" && meta.artist_country) {
+          const made = await saveMyArtistProfile({ name: meta.artist_name, country: meta.artist_country });
+          if (made.ok) p = await fetchMyArtistProfile();
+        }
+        if (!on) return;
+        setProfile(p);
+        setDraft((d) => ({
+          ...d,
+          artistName: p ? p.artist_name : d.artistName,
+          countryOfOrigin: d.countryOfOrigin || (p ? (canonicalCountry(p.country) ?? "") : ""),
+          artistLink: d.artistLink || (p?.website ?? ""),
+          submitterEmail: d.submitterEmail || email,
+        }));
+      } catch {
+        /* the form still works with the details typed in */
+      }
+    })();
+    return () => {
+      on = false;
+    };
+  }, []);
+
   // Save on every change so a refresh, back-button, or crash mid-flow doesn't
   // lose what's been entered. Skipped once submitted — that draft is done.
   useEffect(() => {
@@ -161,6 +200,20 @@ function SubmitPage() {
     }
     setSubmitting(true);
     try {
+      // First upload from this account: keep the artist's details so the next upload needs none of this.
+      if (authed && !profile && !asOther && draft.artistName.trim().length >= 2 && canonicalCountry(draft.countryOfOrigin)) {
+        try {
+          const made = await saveMyArtistProfile({
+            name: draft.artistName,
+            country: canonicalCountry(draft.countryOfOrigin)!,
+            medium: draft.medium || null,
+            website: cleanArtistLink(draft.artistLink).url,
+          });
+          if (made.ok) setProfile(await fetchMyArtistProfile());
+        } catch {
+          /* the upload itself must not wait on this */
+        }
+      }
       const result = await submitArtwork(draft, image!);
       clearSubmitDraft();
       setSubmittedId(result.id ?? "queued");
@@ -314,12 +367,60 @@ function SubmitPage() {
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className={label}>Artist name</label>
-                <input
-                  className={input}
-                  value={draft.artistName}
-                  onChange={(e) => set({ artistName: e.target.value })}
-                  placeholder="Adaeze Okonkwo"
-                />
+                {profile && !asOther ? (
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm" data-submit-as>
+                    <span>
+                      Uploading as <span className="font-medium">{profile.artist_name}</span>
+                    </span>
+                    <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                      <Link to="/artist-account" className="underline underline-offset-2">My artist profile</Link>
+                      <button
+                        type="button"
+                        className="underline underline-offset-2"
+                        data-submit-as-other
+                        onClick={() => {
+                          setAsOther(true);
+                          set({ artistName: "" });
+                        }}
+                      >
+                        Uploading for another artist?
+                      </button>
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      className={input}
+                      data-submit-artist-name
+                      value={draft.artistName}
+                      onChange={(e) => set({ artistName: e.target.value })}
+                      placeholder="Adaeze Okonkwo"
+                    />
+                    {profile && asOther ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        <button
+                          type="button"
+                          className="underline underline-offset-2"
+                          onClick={() => {
+                            setAsOther(false);
+                            set({ artistName: profile.artist_name });
+                          }}
+                        >
+                          Back to uploading as {profile.artist_name}
+                        </button>
+                      </p>
+                    ) : authed ? (
+                      <p className="mt-1 text-xs text-muted-foreground" data-submit-save-hint>
+                        Saved to your account when you submit, so you will not type it again.
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted-foreground" data-submit-signin-hint>
+                        <Link to="/login" search={{ redirect: "/submit" }} className="underline underline-offset-2">Sign in</Link> and
+                        your artist details are filled in for you on every upload.
+                      </p>
+                    )}
+                  </>
+                )}
                 <FieldError message={show("artistName")} />
               </div>
               <div className="sm:col-span-2">

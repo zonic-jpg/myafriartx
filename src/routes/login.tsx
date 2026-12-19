@@ -1,3 +1,4 @@
+import { AFRICA, REST_OF_WORLD } from "@/lib/countries";
 import { isVerifiedOwner } from "@/lib/foundingOwner";
 import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -84,6 +85,10 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // Artists can say so when they sign up. Their name and country are carried to "My artist profile".
+  const [isArtist, setIsArtist] = useState(false);
+  const [artistName, setArtistName] = useState("");
+  const [artistCountry, setArtistCountry] = useState("");
   const [loading, setLoading] = useState(false);
   const [formErr, setFormErr] = useState<string | null>(null);
   const emailRef = useRef<HTMLInputElement | null>(null);
@@ -226,7 +231,12 @@ function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/login` },
+          options: {
+            emailRedirectTo: `${window.location.origin}/login`,
+            ...(isArtist && artistName.trim().length >= 2
+              ? { data: { artist_name: artistName.trim().slice(0, 160), artist_country: artistCountry } }
+              : {}),
+          },
         });
         if (error) throw error;
         if (!data.session) {
@@ -397,6 +407,33 @@ function LoginPage() {
               </a>
             )}
           </div>
+          {mode === "signup" && (
+            <div className="rounded-md border border-border p-3" data-signup-artist>
+              <label className="flex cursor-pointer items-center gap-3 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-primary" data-signup-artist-tick checked={isArtist} onChange={(e) => setIsArtist(e.target.checked)} />
+                <span>I am an artist and will upload my own work</span>
+              </label>
+              {isArtist && (
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="su-artist-name">Artist name</label>
+                    <input id="su-artist-name" data-signup-artist-name value={artistName} maxLength={160} onChange={(e) => setArtistName(e.target.value)}
+                      placeholder="The name you sign your work with" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="su-artist-country">Country</label>
+                    <select id="su-artist-country" data-signup-artist-country value={artistCountry} onChange={(e) => setArtistCountry(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                      <option value="">Choose a country</option>
+                      <optgroup label="Africa">{AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
+                      <optgroup label="Rest of the world">{REST_OF_WORLD.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
+                    </select>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Saved to your account, so you will not type them again when you upload.</p>
+                </div>
+              )}
+            </div>
+          )}
           <button
             type="submit"
             disabled={loading}

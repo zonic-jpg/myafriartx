@@ -39,6 +39,8 @@ import { ServicePricingAdmin } from "@/components/admin/service-pricing-admin";
 import { KycAdmin } from "@/components/admin/kyc-admin";
 import { AuctionsAdmin } from "@/components/admin/auctions-admin";
 import { PayoutsAdmin } from "@/components/admin/payouts-admin";
+import { ArtistAccountsAdmin } from "@/components/admin/ArtistAccountsAdmin";
+import { ReelLeaversAdmin } from "@/components/admin/ReelLeaversAdmin";
 import { DisputesAdmin } from "@/components/admin/disputes-admin";
 import { adminListCollateral, adminUpdateCollateral } from "@/lib/collateral.functions";
 import { BuybackAdmin, CertificatesAdmin } from "@/components/admin/buyback-admin";
@@ -320,7 +322,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
             )}
             {tab === "styles" && data && <StylesAdmin data={data} onChange={refresh} />}
             {tab === "renders" && data && <RendersAdmin data={data} onChange={refresh} />}
-            {tab === "panes" && data && <PanesAdmin data={data} onChange={refresh} />}
+            {tab === "panes" && data && <><PanesAdmin data={data} onChange={refresh} /><ReelLeaversAdmin /></>}
             {tab === "events" && <EventsAdmin />}
             {tab === "competitions" && <PortraitMastersAdmin />}
             {tab === "media" && data && <MediaAuditAdmin data={data} />}
@@ -338,7 +340,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
             {tab === "kyc" && <KycAdmin />}
             {tab === "disputes" && <DisputesAdmin />}
             {tab === "pricing" && <ServicePricingAdmin />}
-            {tab === "payouts" && <PayoutsAdmin />}
+            {tab === "payouts" && <><PayoutsAdmin /><ArtistAccountsAdmin /></>}
           </div>
         )}
       </main>

@@ -12,16 +12,18 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as StudioRouteImport } from './routes/studio'
+import { Route as StopEmailsRouteImport } from './routes/stop-emails'
 import { Route as RendersRouteImport } from './routes/renders'
+import { Route as PortraitmastersRouteImport } from './routes/portraitmasters'
 import { Route as NotifyRouteImport } from './routes/notify'
 import { Route as LoungeRouteImport } from './routes/lounge'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as EventsRouteImport } from './routes/events'
-import { Route as PortraitmastersRouteImport } from './routes/portraitmasters'
 import { Route as DisputesRouteImport } from './routes/disputes'
 import { Route as CollateralRouteImport } from './routes/collateral'
 import { Route as BuybackRouteImport } from './routes/buyback'
 import { Route as AuctionRouteImport } from './routes/auction'
+import { Route as ArtistAccountRouteImport } from './routes/artist-account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PieceCodeRouteImport } from './routes/piece.$code'
@@ -52,9 +54,19 @@ const StudioRoute = StudioRouteImport.update({
   path: '/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StopEmailsRoute = StopEmailsRouteImport.update({
+  id: '/stop-emails',
+  path: '/stop-emails',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RendersRoute = RendersRouteImport.update({
   id: '/renders',
   path: '/renders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortraitmastersRoute = PortraitmastersRouteImport.update({
+  id: '/portraitmasters',
+  path: '/portraitmasters',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotifyRoute = NotifyRouteImport.update({
@@ -77,11 +89,6 @@ const EventsRoute = EventsRouteImport.update({
   path: '/events',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PortraitmastersRoute = PortraitmastersRouteImport.update({
-  id: '/portraitmasters',
-  path: '/portraitmasters',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DisputesRoute = DisputesRouteImport.update({
   id: '/disputes',
   path: '/disputes',
@@ -100,6 +107,11 @@ const BuybackRoute = BuybackRouteImport.update({
 const AuctionRoute = AuctionRouteImport.update({
   id: '/auction',
   path: '/auction',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArtistAccountRoute = ArtistAccountRouteImport.update({
+  id: '/artist-account',
+  path: '/artist-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -176,16 +188,18 @@ const ApiBridgeEnterRoute = ApiBridgeEnterRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/artist-account': typeof ArtistAccountRoute
   '/auction': typeof AuctionRoute
   '/buyback': typeof BuybackRoute
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
-  '/portraitmasters': typeof PortraitmastersRoute
   '/login': typeof LoginRoute
   '/lounge': typeof LoungeRoute
   '/notify': typeof NotifyRouteWithChildren
+  '/portraitmasters': typeof PortraitmastersRoute
   '/renders': typeof RendersRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/studio': typeof StudioRoute
   '/submit': typeof SubmitRoute
   '/verification': typeof VerificationRoute
@@ -205,16 +219,18 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/artist-account': typeof ArtistAccountRoute
   '/auction': typeof AuctionRoute
   '/buyback': typeof BuybackRoute
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
-  '/portraitmasters': typeof PortraitmastersRoute
   '/login': typeof LoginRoute
   '/lounge': typeof LoungeRoute
   '/notify': typeof NotifyRouteWithChildren
+  '/portraitmasters': typeof PortraitmastersRoute
   '/renders': typeof RendersRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/studio': typeof StudioRoute
   '/submit': typeof SubmitRoute
   '/verification': typeof VerificationRoute
@@ -235,16 +251,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/artist-account': typeof ArtistAccountRoute
   '/auction': typeof AuctionRoute
   '/buyback': typeof BuybackRoute
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
-  '/portraitmasters': typeof PortraitmastersRoute
   '/login': typeof LoginRoute
   '/lounge': typeof LoungeRoute
   '/notify': typeof NotifyRouteWithChildren
+  '/portraitmasters': typeof PortraitmastersRoute
   '/renders': typeof RendersRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/studio': typeof StudioRoute
   '/submit': typeof SubmitRoute
   '/verification': typeof VerificationRoute
@@ -266,16 +284,18 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/artist-account'
     | '/auction'
     | '/buyback'
     | '/collateral'
     | '/disputes'
     | '/events'
-    | '/portraitmasters'
     | '/login'
     | '/lounge'
     | '/notify'
+    | '/portraitmasters'
     | '/renders'
+    | '/stop-emails'
     | '/studio'
     | '/submit'
     | '/verification'
@@ -295,16 +315,18 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/artist-account'
     | '/auction'
     | '/buyback'
     | '/collateral'
     | '/disputes'
     | '/events'
-    | '/portraitmasters'
     | '/login'
     | '/lounge'
     | '/notify'
+    | '/portraitmasters'
     | '/renders'
+    | '/stop-emails'
     | '/studio'
     | '/submit'
     | '/verification'
@@ -324,16 +346,18 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/artist-account'
     | '/auction'
     | '/buyback'
     | '/collateral'
     | '/disputes'
     | '/events'
-    | '/portraitmasters'
     | '/login'
     | '/lounge'
     | '/notify'
+    | '/portraitmasters'
     | '/renders'
+    | '/stop-emails'
     | '/studio'
     | '/submit'
     | '/verification'
@@ -354,16 +378,18 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  ArtistAccountRoute: typeof ArtistAccountRoute
   AuctionRoute: typeof AuctionRoute
   BuybackRoute: typeof BuybackRoute
   CollateralRoute: typeof CollateralRoute
   DisputesRoute: typeof DisputesRoute
   EventsRoute: typeof EventsRoute
-  PortraitmastersRoute: typeof PortraitmastersRoute
   LoginRoute: typeof LoginRoute
   LoungeRoute: typeof LoungeRoute
   NotifyRoute: typeof NotifyRouteWithChildren
+  PortraitmastersRoute: typeof PortraitmastersRoute
   RendersRoute: typeof RendersRoute
+  StopEmailsRoute: typeof StopEmailsRoute
   StudioRoute: typeof StudioRoute
   SubmitRoute: typeof SubmitRoute
   VerificationRoute: typeof VerificationRoute
@@ -402,11 +428,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stop-emails': {
+      id: '/stop-emails'
+      path: '/stop-emails'
+      fullPath: '/stop-emails'
+      preLoaderRoute: typeof StopEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/renders': {
       id: '/renders'
       path: '/renders'
       fullPath: '/renders'
       preLoaderRoute: typeof RendersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portraitmasters': {
+      id: '/portraitmasters'
+      path: '/portraitmasters'
+      fullPath: '/portraitmasters'
+      preLoaderRoute: typeof PortraitmastersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notify': {
@@ -437,13 +477,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/portraitmasters': {
-      id: '/portraitmasters'
-      path: '/portraitmasters'
-      fullPath: '/portraitmasters'
-      preLoaderRoute: typeof PortraitmastersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/disputes': {
       id: '/disputes'
       path: '/disputes'
@@ -470,6 +503,13 @@ declare module '@tanstack/react-router' {
       path: '/auction'
       fullPath: '/auction'
       preLoaderRoute: typeof AuctionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/artist-account': {
+      id: '/artist-account'
+      path: '/artist-account'
+      fullPath: '/artist-account'
+      preLoaderRoute: typeof ArtistAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -589,16 +629,18 @@ const NotifyRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  ArtistAccountRoute: ArtistAccountRoute,
   AuctionRoute: AuctionRoute,
   BuybackRoute: BuybackRoute,
   CollateralRoute: CollateralRoute,
   DisputesRoute: DisputesRoute,
   EventsRoute: EventsRoute,
-  PortraitmastersRoute: PortraitmastersRoute,
   LoginRoute: LoginRoute,
   LoungeRoute: LoungeRoute,
   NotifyRoute: NotifyRouteWithChildren,
+  PortraitmastersRoute: PortraitmastersRoute,
   RendersRoute: RendersRoute,
+  StopEmailsRoute: StopEmailsRoute,
   StudioRoute: StudioRoute,
   SubmitRoute: SubmitRoute,
   VerificationRoute: VerificationRoute,

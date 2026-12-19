@@ -1,0 +1,309 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { SiteNav } from "@/components/SiteNav";
+import { AFRICA, REST_OF_WORLD, canonicalCountry } from "@/lib/countries";
+import { MEDIA } from "@/lib/mediums";
+import { fetchMyArtistProfile, saveMyArtistProfile, type ArtistProfile } from "@/lib/artist-account";
+import { artistListBanks, artistCheckPayoutAccount, artistSavePayoutAccount } from "@/lib/subaccounts.functions";
+
+export const Route = createFileRoute("/artist-account")({
+  head: () => ({ meta: [{ title: "My artist profile — MyAfriArt" }] }),
+  component: ArtistAccountPage,
+});
+
+const input = "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
+const label = "block text-sm font-medium";
+const card = "mt-6 rounded-lg border border-border bg-card p-5";
+const solid = "inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50";
+const ghost = "inline-flex min-h-11 items-center justify-center rounded-md border border-border px-5 text-sm hover:bg-muted disabled:opacity-50";
+
+const STATUS: Record<string, string> = { pending: "Waiting for review", approved: "Approved, on the site", rejected: "Not accepted" };
+const day = (iso: string | null | undefined) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+};
+const errText = (e: unknown, fallback: string) => {
+  const m = e instanceof Error ? e.message : "";
+  return m && m.length < 200 && !/[{}<>]|fetch|network|supabase/i.test(m) ? m : fallback;
+};
+
+function ArtistAccountPage() {
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [meta, setMeta] = useState<{ name: string; country: string }>({ name: "", country: "" });
+  useEffect(() => {
+    let on = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!on) return;
+      setAuthed(!!data.session);
+      const m = (data.session?.user?.user_metadata ?? {}) as Record<string, unknown>;
+      setMeta({ name: typeof m.artist_name === "string" ? m.artist_name : "", country: typeof m.artist_country === "string" ? m.artist_country : "" });
+    });
+    return () => {
+      on = false;
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <SiteNav tone="plain" />
+      <main className="mx-auto max-w-2xl px-6 py-10" data-artist-account>
+        <h1 className="font-display text-3xl">My artist profile</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Your details are kept once here and used on every piece you upload, so you never type them again.
+        </p>
+        {authed === null ? <p className="mt-6 text-sm text-muted-foreground">Loading…</p> : null}
+        {authed === false ? (
+          <section className={card} data-artist-signin>
+            <p className="font-medium">Sign in to set up your artist profile.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link to="/login" search={{ redirect: "/artist-account" }} className={solid}>Sign in</Link>
+              <Link to="/login" search={{ redirect: "/artist-account", mode: "signup" }} className={ghost}>Create an account</Link>
+            </div>
+          </section>
+        ) : null}
+        {authed ? <Inner seed={meta} /> : null}
+      </main>
+    </div>
+  );
+}
+
+function Inner({ seed }: { seed: { name: string; country: string } }) {
+  const [profile, setProfile] = useState<ArtistProfile | null | undefined>(undefined);
+  const [f, setF] = useState({ name: "", country: "", city: "", medium: "", website: "" });
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const p = await fetchMyArtistProfile();
+      setProfile(p);
+      if (p) setF({ name: p.artist_name, country: canonicalCountry(p.country) ?? p.country ?? "", city: p.city ?? "", medium: p.medium ?? "", website: p.website ?? "" });
+      else setF((cur) => ({ ...cur, name: cur.name || seed.name, country: cur.country || (canonicalCountry(seed.country) ?? "") }));
+    } catch {
+      setProfile(null);
+      setProblem("Your profile could not be loaded. Please refresh the page.");
+    }
+  }, [seed.name, seed.country]);
+  useEffect(() => {
+    (() => {
+      void load();
+    })();
+  }, [load]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProblem("");
+    if (f.name.trim().length < 2) return setProblem("Enter the name you sign your work with.");
+    if (!f.country) return setProblem("Choose your country.");
+    setBusy(true);
+    const r = await saveMyArtistProfile({ name: f.name, country: f.country, city: f.city, medium: f.medium || null, website: f.website || null });
+    setBusy(false);
+    if (!r.ok) return setProblem(r.message || "Your details could not be saved. Please try again.");
+    toast.success(r.name_locked ? "Saved. Your artist name stays as it is on your public page." : "Your artist details are saved.");
+    await load();
+  };
+
+  if (profile === undefined) return <p className="mt-6 text-sm text-muted-foreground">Loading…</p>;
+  const locked = !!profile?.linked;
+
+  return (
+    <>
+      <form className={card} onSubmit={save} data-artist-form>
+        <p className="font-medium">Your details</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className={label} htmlFor="aa-name">Artist name</label>
+            <input id="aa-name" className={input} data-artist-name value={f.name} disabled={locked} maxLength={160}
+              onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="The name you sign your work with" />
+            {locked ? (
+              <p className="mt-1 text-xs text-muted-foreground" data-artist-name-locked>
+                This is the name on your public page. To change it, write to info@zonicme.com.ng.
+              </p>
+            ) : null}
+          </div>
+          <div>
+            <label className={label} htmlFor="aa-country">Country</label>
+            <select id="aa-country" className={input} data-artist-country value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })}>
+              <option value="">Choose a country</option>
+              <optgroup label="Africa">{AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
+              <optgroup label="Rest of the world">{REST_OF_WORLD.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
+            </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="aa-city">City <span className="font-normal text-muted-foreground">(optional)</span></label>
+            <input id="aa-city" className={input} data-artist-city value={f.city} maxLength={120} onChange={(e) => setF({ ...f, city: e.target.value })} />
+          </div>
+          <div>
+            <label className={label} htmlFor="aa-medium">What you mostly work in <span className="font-normal text-muted-foreground">(optional)</span></label>
+            <select id="aa-medium" className={input} data-artist-medium value={f.medium} onChange={(e) => setF({ ...f, medium: e.target.value })}>
+              <option value="">Choose one</option>
+              {MEDIA.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="aa-site">A page about you <span className="font-normal text-muted-foreground">(optional)</span></label>
+            <input id="aa-site" className={input} data-artist-website value={f.website} maxLength={300} inputMode="url"
+              onChange={(e) => setF({ ...f, website: e.target.value })} placeholder="https://" />
+          </div>
+        </div>
+        {problem ? <p className="mt-3 text-sm text-destructive" role="alert" data-artist-problem>{problem}</p> : null}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="submit" className={solid} disabled={busy} data-artist-save>{busy ? "Saving…" : profile ? "Save changes" : "Save my details"}</button>
+          {profile ? <Link to="/submit" className={ghost}>Upload a piece</Link> : null}
+          {profile?.artist_code ? <Link to="/artist/$code" params={{ code: profile.artist_code }} className="text-sm underline underline-offset-2">See my public page</Link> : null}
+        </div>
+      </form>
+
+      {profile ? <Uploads profile={profile} /> : null}
+      {profile ? <Payout profile={profile} onSaved={load} /> : null}
+    </>
+  );
+}
+
+function Uploads({ profile }: { profile: ArtistProfile }) {
+  return (
+    <section className={card} data-artist-uploads>
+      <p className="font-medium">Pieces you have uploaded</p>
+      {profile.uploads.length === 0 ? (
+        <p className="mt-1 text-sm text-muted-foreground">Nothing yet. Pieces you upload while signed in are listed here with the team's decision.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border text-sm">
+          {profile.uploads.map((u, i) => (
+            <li key={`${u.at}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2" data-artist-upload={u.status}>
+              <span className="min-w-0 break-words font-medium">{u.title}</span>
+              <span className="text-muted-foreground">{STATUS[u.status] ?? u.status} · {day(u.at)}</span>
+              {u.status === "rejected" && u.note ? <span className="w-full text-xs text-muted-foreground">Note from the team: {u.note}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Payout({ profile, onSaved }: { profile: ArtistProfile; onSaved: () => Promise<void> | void }) {
+  const listBanks = useServerFn(artistListBanks);
+  const check = useServerFn(artistCheckPayoutAccount);
+  const saveFn = useServerFn(artistSavePayoutAccount);
+  const [open, setOpen] = useState(false);
+  const [banks, setBanks] = useState<{ code: string; name: string }[] | null>(null);
+  const [bank, setBank] = useState("");
+  const [number, setNumber] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState("");
+  const [problem, setProblem] = useState("");
+
+  const start = async () => {
+    setOpen(true);
+    setProblem("");
+    if (banks) return;
+    try {
+      setBanks((await listBanks()).banks);
+    } catch (e) {
+      setBanks([]);
+      setProblem(errText(e, "Payout set-up is not open yet. Please try again later."));
+    }
+  };
+  const doCheck = async () => {
+    setProblem("");
+    setName("");
+    if (!bank) return setProblem("Choose your bank.");
+    if (!/^\d{10}$/.test(number)) return setProblem("Enter the 10 digits of your account number.");
+    setBusy("check");
+    try {
+      setName((await check({ data: { account_bank: bank, account_number: number } })).account_name);
+    } catch (e) {
+      setProblem(errText(e, "That account could not be confirmed. Check the bank and the number, then try again."));
+    } finally {
+      setBusy("");
+    }
+  };
+  const doSave = async () => {
+    setBusy("save");
+    setProblem("");
+    try {
+      await saveFn({ data: { account_bank: bank, account_number: number } });
+      setNumber("");
+      setName("");
+      setOpen(false);
+      toast.success("Your payout account is set.");
+      await onSaved();
+    } catch (e) {
+      setProblem(errText(e, "Your payout account could not be set up just now. Please try again later."));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const p = profile.payout;
+  return (
+    <section className={card} data-artist-payout={!profile.linked ? "waiting" : p?.set ? "set" : "empty"}>
+      <p className="font-medium">Where your sales are paid</p>
+      {!profile.linked ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          This opens once your first piece has been approved. You will enter your bank account yourself, here.
+        </p>
+      ) : (
+        <>
+          {p?.set ? (
+            <p className="mt-1 text-sm" data-artist-payout-current>
+              {p.verified_name} · account ending {p.last4}
+              <span className="text-muted-foreground"> · set {day(p.updated_at)}</span>
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">No payout account yet.</p>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            Your account number goes straight to Flutterwave, our payment company, and is not kept by MyAfriArt. We keep
+            only your bank, the last four digits and the name on the account.
+          </p>
+          {!open ? (
+            <button type="button" className={`${ghost} mt-4`} onClick={start} data-artist-payout-open>
+              {p?.set ? "Change my payout account" : "Add my payout account"}
+            </button>
+          ) : (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2" data-artist-payout-form>
+              <div>
+                <label className={label} htmlFor="aa-bank">Bank</label>
+                <select id="aa-bank" className={input} data-artist-bank value={bank} disabled={!banks?.length}
+                  onChange={(e) => { setBank(e.target.value); setName(""); }}>
+                  <option value="">{banks === null ? "Loading banks…" : "Choose your bank"}</option>
+                  {(banks ?? []).map((b) => <option key={`${b.code}-${b.name}`} value={b.code}>{b.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={label} htmlFor="aa-acct">Account number</label>
+                <input id="aa-acct" className={input} data-artist-acct inputMode="numeric" autoComplete="off" maxLength={10} value={number}
+                  onChange={(e) => { setNumber(e.target.value.replace(/\D/g, "").slice(0, 10)); setName(""); }} />
+              </div>
+              {name ? (
+                <p className="text-sm sm:col-span-2" data-artist-payout-name>
+                  The name on this account is <span className="font-medium">{name}</span>. Is that you?
+                </p>
+              ) : null}
+              <div className="flex flex-wrap gap-3 sm:col-span-2">
+                {name ? (
+                  <button type="button" className={solid} disabled={!!busy} onClick={doSave} data-artist-payout-save>
+                    {busy === "save" ? "Saving…" : "Yes, use this account"}
+                  </button>
+                ) : (
+                  <button type="button" className={solid} disabled={!!busy || !banks?.length} onClick={doCheck} data-artist-payout-check>
+                    {busy === "check" ? "Checking…" : "Check this account"}
+                  </button>
+                )}
+                <button type="button" className={ghost} disabled={!!busy} onClick={() => { setOpen(false); setNumber(""); setName(""); setProblem(""); }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+          {problem ? <p className="mt-3 text-sm text-destructive" role="alert" data-artist-payout-problem>{problem}</p> : null}
+        </>
+      )}
+    </section>
+  );
+}

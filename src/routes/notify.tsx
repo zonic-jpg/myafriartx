@@ -63,6 +63,7 @@ function NotifyInner() {
   const p = data?.preferences;
 
   const [enabled, setEnabled] = useState(true);
+  const [emailOn, setEmailOn] = useState(false);
   const [freq, setFreq] = useState(1);
   const [categories, setCategories] = useState<string[]>([]);
   const [countries, setCountries] = useState<string>("");
@@ -76,6 +77,7 @@ function NotifyInner() {
   useEffect(() => {
     if (!p) return;
     setEnabled(p.enabled);
+    setEmailOn(Boolean((p as any).email_enabled));
     setFreq(Math.min(p.frequency_per_week, max));
     setCategories(p.categories ?? []);
     setCountries((p.countries ?? []).join(", "));
@@ -92,6 +94,7 @@ function NotifyInner() {
       savePrefs({
         data: {
           enabled,
+          email_enabled: enabled && emailOn,
           frequency_per_week: freq,
           categories: categories as any,
           countries: countries
@@ -141,7 +144,7 @@ function NotifyInner() {
         <h1 className="font-display text-3xl">NotifyMe</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Get a curated reel of African art tuned to your taste, up to 12 pieces at a time. Your next reel is waiting
-          in the app each time one is due. Email delivery is not switched on yet.
+          in the app each time one is due, and by email too if you tick that below.
         </p>
 
         <section className="mt-8 space-y-6 rounded-lg border border-border bg-card p-6">
@@ -152,6 +155,24 @@ function NotifyInner() {
               className="h-5 w-5 accent-primary"
               checked={enabled}
               onChange={(e) => setEnabled(e.target.checked)}
+            />
+          </label>
+
+          <label className="flex items-start justify-between gap-4" data-notify-email>
+            <span>
+              <span className="font-medium">Also email me when a reel is ready</span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Sent to the email address you sign in with, no more often than the pace you set below. Every email
+                has a link to stop them.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              className="mt-1 h-5 w-5 shrink-0 accent-primary"
+              data-notify-email-tick
+              checked={enabled && emailOn}
+              disabled={!enabled}
+              onChange={(e) => setEmailOn(e.target.checked)}
             />
           </label>
 

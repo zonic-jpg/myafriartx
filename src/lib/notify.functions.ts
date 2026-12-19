@@ -56,6 +56,8 @@ export const getNotifyPreferences = createServerFn({ method: "GET" })
 
 const PrefsIn = z.object({
   enabled: z.boolean(),
+  // Reels by email are the member's own choice, off until they tick it.
+  email_enabled: z.boolean().default(false),
   frequency_per_week: z.number().int().min(1).max(14),
   categories: z.array(z.enum(MEDIA)).max(MEDIA.length),
   countries: z.array(z.string().min(1).max(64)).max(40),

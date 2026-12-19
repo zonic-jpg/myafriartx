@@ -100,6 +100,128 @@ export const adminVerifyBankAccount = createServerFn({ method: "POST" })
     return { account_name: (body.data?.account_name as string) ?? "" };
   });
 
+// ---------- the artist's own payout account ----------
+// The artist types the account in themselves. It goes straight to Flutterwave from this server and is never
+// written to our database: we keep the bank code, the last four digits, the name Flutterwave confirmed and
+// Flutterwave's own reference. Open only to a member whose profile is joined to an artist page.
+const NOT_OPEN = "Payout set-up is not open yet. Please try again later.";
+
+async function linkedArtistFor(userId: string): Promise<string> {
+  const admin = await __get_admin();
+  const { data } = await (admin as any).from("artist_profiles").select("artist_id").eq("user_id", userId).maybeSingle();
+  if (!data?.artist_id) throw new Error("Your payout account opens once your first piece has been approved.");
+  return String(data.artist_id);
+}
+
+async function payoutAllowed(userId: string): Promise<void> {
+  const { checkRateLimit } = await import("./rate-limit.server");
+  if (!checkRateLimit(`artist-payout:${userId}`, 10 * 60_000, 8)) {
+    throw new Error("Too many tries. Please wait ten minutes and try again.");
+  }
+}
+
+function artistFlwKey(): string {
+  const key = process.env.FLUTTERWAVE_SECRET_KEY;
+  if (!key) throw new Error(NOT_OPEN);
+  return key;
+}
+
+const ArtistPayoutIn = z.object({
+  account_number: z.string().regex(/^\d{10}$/, "Enter the 10 digits of your account number."),
+  account_bank: z.string().min(1).max(12),
+});
+
+async function resolvePayoutName(key: string, account_number: string, account_bank: string): Promise<string> {
+  const res = await fetch(`${FLW_BASE}/accounts/resolve`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ account_number, account_bank }),
+  });
+  const body = await res.json().catch(() => ({}));
+  const name = String(body?.data?.account_name ?? "").trim();
+  if (!res.ok || body?.status !== "success" || !name) {
+    throw new Error("That account could not be confirmed. Check the bank and the number, then try again.");
+  }
+  return name;
+}
+
+export const artistListBanks = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await linkedArtistFor(context.userId);
+    const res = await fetch(`${FLW_BASE}/banks/NG`, { headers: { Authorization: `Bearer ${artistFlwKey()}` } });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body?.status !== "success") throw new Error(NOT_OPEN);
+    const banks = (Array.isArray(body.data) ? body.data : []) as { code?: string; name?: string }[];
+    return {
+      banks: banks
+        .filter((b) => b.code && b.name)
+        .map((b) => ({ code: b.code!, name: b.name! }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    };
+  });
+
+// Step one: show the artist the name on the account. Nothing is saved.
+export const artistCheckPayoutAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => ArtistPayoutIn.parse(d))
+  .handler(async ({ data, context }) => {
+    await linkedArtistFor(context.userId);
+    await payoutAllowed(context.userId);
+    return { account_name: await resolvePayoutName(artistFlwKey(), data.account_number, data.account_bank) };
+  });
+
+// Step two: the artist has seen the name and confirms. The name is confirmed again here, never taken from the browser.
+export const artistSavePayoutAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => ArtistPayoutIn.parse(d))
+  .handler(async ({ data, context }) => {
+    const artistId = await linkedArtistFor(context.userId);
+    await payoutAllowed(context.userId);
+    const key = artistFlwKey();
+    const name = await resolvePayoutName(key, data.account_number, data.account_bank);
+    const admin = await __get_admin();
+
+    const { data: feeSetting } = await admin.from("app_settings").select("value").eq("key", "broker_fee_percent").maybeSingle();
+    const feePercentRaw = Number(feeSetting?.value ?? 5);
+    const feePercent = Number.isFinite(feePercentRaw) ? feePercentRaw : 5;
+    const artistSplitPercent = Math.max(1, Math.min(99, 100 - feePercent));
+
+    const res = await fetch(`${FLW_BASE}/subaccounts`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        account_bank: data.account_bank,
+        account_number: data.account_number,
+        business_name: name.slice(0, 120),
+        business_mobile: "",
+        country: "NG",
+        split_type: "percentage",
+        split_value: artistSplitPercent / 100,
+      }),
+    });
+    const body = await res.json().catch(() => ({}));
+    const subaccountId = body?.data?.subaccount_id ?? body?.data?.id;
+    if (!res.ok || body?.status !== "success" || !subaccountId) {
+      console.error("Flutterwave subaccount creation failed (artist)", String(body?.message ?? res.status).slice(0, 200));
+      throw new Error("Your payout account could not be set up just now. Please try again later.");
+    }
+
+    const last4 = data.account_number.slice(-4);
+    const { error } = await admin
+      .from("artists")
+      .update({
+        flutterwave_subaccount_id: String(subaccountId),
+        payout_bank_code: data.account_bank,
+        payout_account_last4: last4,
+        payout_verified_name: name.slice(0, 120),
+        payout_updated_at: new Date().toISOString(),
+      })
+      .eq("id", artistId);
+    if (error) throw new Error("Your payout account could not be saved. Please try again.");
+    return { ok: true, verified_name: name, last4 };
+  });
+
 // ---------- create/replace the artist's subaccount ----------
 export const adminSetArtistSubaccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

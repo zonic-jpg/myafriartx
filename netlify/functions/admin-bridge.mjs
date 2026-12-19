@@ -234,10 +234,27 @@ async function approveSubmission(admin, submission, actorEmail, note) {
 
   const artistName = String(submission.artist_name || "").trim() || "Unattributed artist";
   let artistId = null;
+  let createdArtistNow = false;
+  // The uploader's own artist profile, when the piece was uploaded from their account under their own name.
+  const sameName = (x, y) => String(x || "").trim().toLowerCase() === String(y || "").trim().toLowerCase();
+  let uploaderProfile = null;
+  if (submission.submitted_by) {
+    const { data: prof } = await admin
+      .from("artist_profiles")
+      .select("user_id, artist_name, artist_id")
+      .eq("user_id", submission.submitted_by)
+      .maybeSingle();
+    if (prof && sameName(prof.artist_name, artistName)) uploaderProfile = prof;
+  }
+  // A profile already joined to an artist page goes to that page. No matching by name, so no second page.
+  if (uploaderProfile?.artist_id) {
+    const { data: own } = await admin.from("artists").select("id").eq("id", uploaderProfile.artist_id).maybeSingle();
+    if (own) artistId = own.id;
+  }
   const artistLink = safeArtistLink(submission.artist_link);
   // Match the name exactly (any letter case). % and _ are escaped so a name made of wildcards cannot match another artist.
   // (* is a wildcard in this query language and cannot be escaped, so a name containing it is never matched to an existing artist.)
-  const { data: existingArtist } = artistName.includes("*")
+  const { data: existingArtist } = artistId || artistName.includes("*")
     ? { data: null }
     : await admin
         .from("artists")
@@ -246,7 +263,9 @@ async function approveSubmission(admin, submission, actorEmail, note) {
         .limit(1)
         .maybeSingle();
 
-  if (existingArtist) {
+  if (artistId) {
+    /* the uploader's own artist page, found above */
+  } else if (existingArtist) {
     artistId = existingArtist.id;
     // Fill an empty link only. A link already on the profile is never replaced from a submission.
     if (artistLink && !String(existingArtist.website || "").trim()) {
@@ -264,6 +283,7 @@ async function approveSubmission(admin, submission, actorEmail, note) {
       .select("id")
       .maybeSingle();
     artistId = createdArtist?.id ?? null;
+    createdArtistNow = !!artistId;
   }
 
   const medium = MEDIA_ENUM.includes(String(submission.medium)) ? submission.medium : "mixed_media";
@@ -302,6 +322,32 @@ async function approveSubmission(admin, submission, actorEmail, note) {
     })
     .eq("id", submission.id);
   if (updateError) throw new Error(updateError.message);
+
+  // Join the uploader's profile to the artist page, so later uploads and their payout account follow it.
+  // Automatic only when the page is plainly theirs: it was made by this approval, or nobody holds it and
+  // every piece on it came from this same account. Anything else is left for the team to join by hand.
+  if (uploaderProfile && !uploaderProfile.artist_id && artistId) {
+    try {
+      let mayJoin = createdArtistNow;
+      if (!mayJoin) {
+        const { data: holder } = await admin.from("artist_profiles").select("user_id").eq("artist_id", artistId).maybeSingle();
+        if (!holder) {
+          const { data: works } = await admin.from("artworks").select("id, submission_id").eq("artist_id", artistId).limit(500);
+          const list = works ?? [];
+          const subIds = list.map((w) => w.submission_id).filter(Boolean);
+          if (list.length && subIds.length === list.length) {
+            const { data: subs } = await admin.from("artwork_submissions").select("id, submitted_by").in("id", subIds);
+            mayJoin = (subs ?? []).length === subIds.length && (subs ?? []).every((x) => x.submitted_by === submission.submitted_by);
+          }
+        }
+      }
+      if (mayJoin) {
+        await admin.from("artist_profiles").update({ artist_id: artistId }).eq("user_id", uploaderProfile.user_id).is("artist_id", null);
+      }
+    } catch {
+      /* joining is a convenience: the approval itself has already gone through */
+    }
+  }
 
   return { artworkId: artwork?.id ?? null, shortCode: artwork?.short_code ?? null };
 }
@@ -571,6 +617,64 @@ export async function handler(event) {
           .eq("id", id);
         if (rejectError) throw new Error(rejectError.message);
         return respond(200, { ok: true, status: "rejected" });
+      }
+
+      case "artistAccounts.list": {
+        const { data: profiles, error } = await admin
+          .from("artist_profiles")
+          .select("user_id, artist_name, country, city, artist_id, created_at")
+          .order("created_at", { ascending: false })
+          .limit(300);
+        if (error) throw new Error(error.message);
+        const rows = profiles ?? [];
+        const { data: artists } = await admin.from("artists").select("id, name, country, short_code").order("name").limit(2000);
+        const all = artists ?? [];
+        const held = new Set(rows.map((r) => r.artist_id).filter(Boolean));
+        const out = [];
+        for (const r of rows) {
+          let email = null;
+          try {
+            email = (await admin.auth.admin.getUserById(r.user_id)).data?.user?.email ?? null;
+          } catch {
+            /* shown without the email */
+          }
+          const joined = r.artist_id ? all.find((a) => a.id === r.artist_id) : null;
+          const sameNamed = r.artist_id
+            ? []
+            : all.filter((a) => !held.has(a.id) && String(a.name || "").trim().toLowerCase() === String(r.artist_name || "").trim().toLowerCase());
+          out.push({
+            user_id: r.user_id,
+            email,
+            artist_name: r.artist_name,
+            country: r.country,
+            city: r.city,
+            created_at: r.created_at,
+            joined: joined ? { id: joined.id, name: joined.name, short_code: joined.short_code } : null,
+            suggestions: sameNamed.slice(0, 5).map((a) => ({ id: a.id, name: a.name, country: a.country, short_code: a.short_code })),
+          });
+        }
+        return respond(200, { accounts: out });
+      }
+
+      case "artistAccounts.join": {
+        const userId = String(body.userId || "");
+        const artistId = body.artistId ? String(body.artistId) : null;
+        if (!/^[0-9a-f-]{36}$/i.test(userId)) return respond(400, { error: "userId required" });
+        const { data: prof } = await admin.from("artist_profiles").select("user_id, artist_id").eq("user_id", userId).maybeSingle();
+        if (!prof) return respond(404, { error: "That artist account was not found." });
+        if (artistId) {
+          if (!/^[0-9a-f-]{36}$/i.test(artistId)) return respond(400, { error: "artistId is not valid" });
+          const { data: artist } = await admin.from("artists").select("id").eq("id", artistId).maybeSingle();
+          if (!artist) return respond(404, { error: "That artist page was not found." });
+          const { data: holder } = await admin.from("artist_profiles").select("user_id").eq("artist_id", artistId).maybeSingle();
+          if (holder && holder.user_id !== userId) return respond(409, { error: "Another account already holds that artist page." });
+        }
+        const { error } = await admin
+          .from("artist_profiles")
+          .update({ artist_id: artistId, updated_at: new Date().toISOString() })
+          .eq("user_id", userId);
+        if (error) throw new Error(error.message);
+        return respond(200, { ok: true, joined: !!artistId });
       }
 
       case "enquiries.list": {

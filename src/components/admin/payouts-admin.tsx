@@ -138,10 +138,11 @@ export function PayoutsAdmin() {
       </div>
 
       <div className="rounded-lg border border-border p-4">
-        <p className="font-medium">Vet an artist's payout account</p>
+        <p className="font-medium">Set a payout account for an artist</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Enter the bank account the artist gave you. We resolve the account name with Flutterwave first
-          so you can confirm it before anything is saved — the account number itself is never stored.
+          Artists with their own account on the site enter their bank account themselves, under "My artist profile".
+          Use this only for an artist who has asked you to do it for them. The account name is confirmed with
+          Flutterwave first so you can check it before anything is saved. The account number itself is never stored.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
