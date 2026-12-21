@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { recycleCopyOrThrow, recycleJoin } from "@/lib/recycle";
 
 // De-Lovabled build: server-only deps loaded lazily so they never enter the
 // client bundle (TanStack Start import-protection). Handlers still run server-side.
@@ -83,6 +84,7 @@ export const deleteRender = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
+    await recycleCopyOrThrow(context.supabase, "renders", [data.id]);
     const { error } = await context.supabase.from("renders").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -133,16 +135,13 @@ export const deleteArtist = createServerFn({ method: "POST" })
     await assertAdmin(context.userId);
     const sb = context.supabase;
 
-    const { data: arts } = await sb.from("artworks").select("id, image_url").eq("artist_id", data.id);
-    for (const art of arts ?? []) {
-      const url = art.image_url ?? "";
-      const marker = "/storage/v1/object/public/artworks/";
-      const idx = url.indexOf(marker);
-      if (idx >= 0) {
-        const path = decodeURIComponent(url.slice(idx + marker.length).split("?")[0] ?? "");
-        if (path) await sb.storage.from("artworks").remove([path]);
-      }
-    }
+    // Recycle bin: the artist and their works are copied first and kept for
+    // 30 days. The pictures stay in storage so a restore brings them back whole.
+    const { data: arts } = await sb.from("artworks").select("id").eq("artist_id", data.id);
+    const worksCopy = await recycleCopyOrThrow(sb, "artworks", (arts ?? []).map((art) => art.id));
+    const artistCopy = await recycleCopyOrThrow(sb, "artists", [data.id]);
+    // One group, so the artist and every work come back with a single tap.
+    await recycleJoin(sb, worksCopy, artistCopy);
     const { error: artErr } = await sb.from("artworks").delete().eq("artist_id", data.id);
     if (artErr) throw new Error(artErr.message);
 
@@ -358,6 +357,7 @@ export const deleteArtwork = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
+    await recycleCopyOrThrow(context.supabase, "artworks", [data.id]);
     const { error } = await context.supabase.from("artworks").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -394,6 +394,7 @@ export const deleteStyle = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
+    await recycleCopyOrThrow(context.supabase, "styles", [data.id]);
     const { error } = await context.supabase.from("styles").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -496,6 +497,7 @@ export const deletePane = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
+    await recycleCopyOrThrow(context.supabase, "landing_panes", [data.id]);
     const { error } = await context.supabase.from("landing_panes").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };

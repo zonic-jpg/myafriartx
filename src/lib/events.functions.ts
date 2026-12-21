@@ -12,6 +12,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { recycleCopyOrThrow } from "@/lib/recycle";
 
 const __get_admin = () =>
   import("@/integrations/supabase/client.server").then((m) => m.supabaseAdmin);
@@ -120,7 +121,9 @@ export const deleteLiveEvent = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
-    const { error } = await (await __get_admin()).from("live_events").delete().eq("id", data.id);
+    const adminDb = await __get_admin();
+    await recycleCopyOrThrow(adminDb, "live_events", [data.id], context.userId);
+    const { error } = await adminDb.from("live_events").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

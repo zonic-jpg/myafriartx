@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { MEDIA_VALUES } from "@/lib/mediums";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { recycleCopyOrThrow } from "@/lib/recycle";
 
 // De-Lovabled build: server-only deps loaded lazily so they never enter the
 // client bundle (TanStack Start import-protection). Handlers still run server-side.
@@ -415,7 +416,9 @@ export const adminDeleteSponsorPane = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
-    const { error } = await (await __get_admin()).from("sponsor_panes").delete().eq("id", data.id);
+    const adminDb = await __get_admin();
+    await recycleCopyOrThrow(adminDb, "sponsor_panes", [data.id], context.userId);
+    const { error } = await adminDb.from("sponsor_panes").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

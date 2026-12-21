@@ -504,6 +504,10 @@ export async function handler(event) {
           .map((r) => r.id);
         let retired = 0;
         if (retireIds.length) {
+          // Recycle bin: best effort here, so going live is never held up.
+          try {
+            await admin.rpc("recycle_put", { p_table: "artists", p_ids: retireIds.map(String), p_actor: actor.userId || null });
+          } catch { /* the removal below goes on as before */ }
           const { error: retireErr } = await admin.from("artists").delete().in("id", retireIds);
           if (!retireErr) retired = retireIds.length;
         }
@@ -822,6 +826,14 @@ export async function handler(event) {
 
       case "events.delete": {
         if (!body.id) return respond(400, { error: "id required" });
+        // Recycle bin: keep a copy for 30 days before the event is removed.
+        {
+          const kept = await admin.rpc("recycle_put", { p_table: "live_events", p_ids: [String(body.id)], p_actor: actor.userId || null });
+          const answer = kept.data;
+          if (kept.error || (answer && answer.ok === false && answer.message && !/not covered/i.test(answer.message))) {
+            return respond(500, { error: "This could not be copied to the recycle bin, so nothing was removed. Please try again." });
+          }
+        }
         const { error } = await admin.from("live_events").delete().eq("id", body.id);
         if (error) throw new Error(error.message);
         return respond(200, { ok: true });
