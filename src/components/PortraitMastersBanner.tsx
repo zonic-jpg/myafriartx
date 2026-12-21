@@ -27,8 +27,8 @@ export function PortraitMastersBanner() {
       <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
         <div className="min-w-0">
           {/* The "Competition" label shares the first line with the name, to keep the banner short. */}
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <p className="text-xs uppercase tracking-[0.2em] text-white/85">Competition</p>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:gap-x-3">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-white/85 sm:text-xs sm:tracking-[0.2em]">Competition</p>
             <h2 className="font-display text-xl leading-tight sm:text-2xl" data-pm-home-name>{s.name}</h2>
           </div>
           <p className="mt-1 text-sm text-white/90">

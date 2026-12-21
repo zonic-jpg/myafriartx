@@ -1558,7 +1558,7 @@ function PaneCard({
         <h3 className="mt-1 font-display text-lg leading-tight text-foreground">{pane.title}</h3>
       </div>
 
-      <div className={`relative overflow-hidden bg-gradient-to-br ${pane.gradient} ${hero ? "h-64" : "h-48 sm:h-60"}`}>
+      <div className={`relative overflow-hidden bg-gradient-to-br ${pane.gradient} ${hero ? "h-60" : "h-48 sm:h-60"}`}>
         <img
           key={retryNonce}
           src={bustImageUrl(paneImage, `${PANE_ASSET_VERSION}-${retryNonce}`)}
