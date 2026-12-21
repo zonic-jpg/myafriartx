@@ -23,13 +23,18 @@ export function PortraitMastersBanner() {
         ? s.entry_opens_at ? `Entries open ${localDateTime(s.entry_opens_at)}.` : "Entries open soon."
         : s.voting.on ? "Entries are closed. Follow the heats and vote for the People's Choice." : "Entries are closed. Follow the heats and the results.";
   return (
-    <aside data-pm-home-banner data-pm-home-state={season.state} aria-label={s.name} className="mb-6 overflow-hidden rounded-xl bg-gradient-to-r from-purple-700 to-red-600 text-white sm:mb-10">
-      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
+    <aside data-pm-home-banner data-pm-home-state={season.state} aria-label={s.name} className="mb-5 overflow-hidden rounded-xl bg-gradient-to-r from-purple-700 to-red-600 text-white sm:mb-6">
+      <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-[0.2em] text-white/85">Competition</p>
-          <h2 className="mt-1 font-display text-2xl leading-tight sm:text-3xl" data-pm-home-name>{s.name}</h2>
-          {s.landing.headline ? <p className="mt-2 max-w-xl text-sm text-white/90">{s.landing.headline}</p> : null}
-          <p className="mt-1 text-sm font-medium" data-pm-home-line>{line}</p>
+          {/* The "Competition" label shares the first line with the name, to keep the banner short. */}
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <p className="text-xs uppercase tracking-[0.2em] text-white/85">Competition</p>
+            <h2 className="font-display text-xl leading-tight sm:text-2xl" data-pm-home-name>{s.name}</h2>
+          </div>
+          <p className="mt-1 text-sm text-white/90">
+            {s.landing.headline ? <span>{s.landing.headline}{/[.!?]$/.test(s.landing.headline.trim()) ? "" : "."} </span> : null}
+            <span className="font-medium text-white" data-pm-home-line>{line}</span>
+          </p>
         </div>
         <div className="flex flex-shrink-0 flex-wrap gap-2">
           {season.state === "open" && !entered ? (

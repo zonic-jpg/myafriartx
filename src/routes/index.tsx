@@ -376,6 +376,7 @@ function Landing() {
   const [paneRetryNonce, setPaneRetryNonce] = useState(0);
   const [paneFailedCount, setPaneFailedCount] = useState(0);
   const heroPane = panes.find((p) => p.id === "artist") ?? null;
+  const heroPiece = panes.find((p) => p.id === "piece") ?? null;
   const registerPaneFailure = useCallback((failed: boolean) => {
     setPaneFailedCount((n) => Math.max(0, n + (failed ? 1 : -1)));
   }, []);
@@ -1087,38 +1088,53 @@ function Landing() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-6xl px-4 pb-32 pt-6 sm:px-6 sm:pt-10">
+      <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 sm:px-6 sm:pt-6">
         <PortraitMastersBanner />
         {/* On wide screens the Artist of the week card sits opposite the heading; on smaller screens it stays first in the row below. */}
-        <div className="lg:flex lg:items-center lg:justify-between lg:gap-10">
-        <div className="max-w-2xl">
-          <h1 className="font-display text-[28px] leading-[1.08] sm:text-5xl md:text-6xl md:leading-[1.05]">
-            <span className="block">Discover African art.</span>
-            <span className="block">Buy, sell, bid and</span>
-            <span className="block">stage your space</span>
-            <span className="block">virtually</span>
+        <div className="lg:flex lg:items-center lg:gap-7">
+        <div className="max-w-2xl lg:shrink-0">
+          <h1 className="font-display text-[26px] leading-[1.1] min-[380px]:text-[28px] sm:text-5xl sm:leading-[1.06] lg:text-4xl lg:leading-[1.12]">
+            <span className="block lg:whitespace-nowrap">Discover African art.</span>
+            <span className="block lg:whitespace-nowrap">Buy, sell, bid and stage</span>
+            <span className="block lg:whitespace-nowrap">your space virtually</span>
           </h1>
-          <p className="mt-3 max-w-md text-sm text-muted-foreground sm:mt-4 sm:text-base">
+          <p className="mt-3 max-w-md text-sm text-muted-foreground sm:mt-4 sm:text-base lg:max-w-[24rem]">
             A curated catalogue of paintings, pastels and sculptures. Buy, sell, or bid in live
             auctions — and preview any piece on your wall first.
           </p>
         </div>
           {heroPane && (
-            <div className="hidden lg:block lg:shrink-0" data-hero-artist>
-              <PaneCard
-                pane={heroPane}
-                retryNonce={paneRetryNonce}
-                onFailureChange={ignorePaneFailure}
-                onOpen={() => {
-                  setOpenId(heroPane.id);
-                }}
-              />
+            <div className="hidden lg:flex lg:min-w-0 lg:flex-1 lg:items-stretch lg:justify-end lg:gap-4">
+              <div className="w-full max-w-[400px] xl:max-w-none xl:min-w-0 xl:flex-1" data-hero-artist>
+                <PaneCard
+                  hero
+                  pane={heroPane}
+                  retryNonce={paneRetryNonce}
+                  onFailureChange={ignorePaneFailure}
+                  onOpen={() => {
+                    setOpenId(heroPane.id);
+                  }}
+                />
+              </div>
+              {heroPiece && (
+                <div className="hidden xl:block xl:min-w-0 xl:flex-1" data-hero-piece>
+                  <PaneCard
+                    hero
+                    pane={heroPiece}
+                    retryNonce={paneRetryNonce}
+                    onFailureChange={ignorePaneFailure}
+                    onOpen={() => {
+                      setOpenId(heroPiece.id);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>
 
         {/* Scrolling panes */}
-        <section className="relative mt-8 sm:mt-12">
+        <section className="relative mt-6 sm:mt-8">
           <div className="mb-3 flex items-end justify-between gap-3">
             <h2 className="font-display text-xl sm:text-2xl">This week on MyAfriArt</h2>
             <div className="flex items-center gap-2">
@@ -1158,7 +1174,7 @@ function Landing() {
               <PaneCard
                 key={p.id}
                 pane={p}
-                className={heroPane && p.id === heroPane.id ? "lg:hidden" : undefined}
+                className={heroPane && p.id === heroPane.id ? "lg:hidden" : heroPane && heroPiece && p.id === heroPiece.id ? "xl:hidden" : undefined}
                 retryNonce={paneRetryNonce}
                 onFailureChange={registerPaneFailure}
                 onOpen={() => {
@@ -1471,12 +1487,15 @@ function PaneCard({
   retryNonce,
   onFailureChange,
   className,
+  hero = false,
 }: {
   pane: Pane;
   onOpen: () => void;
   retryNonce: number;
   onFailureChange: (failed: boolean) => void;
   className?: string;
+  /** The larger card beside the page heading: fills its column, taller picture, shorter text. */
+  hero?: boolean;
 }) {
   const ref = useRef<HTMLButtonElement | null>(null);
   const recorded = useRef(false);
@@ -1530,7 +1549,7 @@ function PaneCard({
       ref={ref}
       type="button"
       onClick={onOpen}
-      className={`group relative flex w-[260px] flex-shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg sm:w-[320px]${className ? ` ${className}` : ""}`}
+      className={`group relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${hero ? "h-full w-full" : "w-[260px] flex-shrink-0 snap-start sm:w-[320px]"}${className ? ` ${className}` : ""}`}
     >
       <div className="relative z-10 bg-card px-4 pt-3 pb-2">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -1539,7 +1558,7 @@ function PaneCard({
         <h3 className="mt-1 font-display text-lg leading-tight text-foreground">{pane.title}</h3>
       </div>
 
-      <div className={`relative h-48 overflow-hidden bg-gradient-to-br ${pane.gradient} sm:h-60`}>
+      <div className={`relative overflow-hidden bg-gradient-to-br ${pane.gradient} ${hero ? "h-64" : "h-48 sm:h-60"}`}>
         <img
           key={retryNonce}
           src={bustImageUrl(paneImage, `${PANE_ASSET_VERSION}-${retryNonce}`)}
@@ -1584,7 +1603,7 @@ function PaneCard({
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="line-clamp-3 text-sm leading-snug text-muted-foreground">{pane.summary}</p>
+        <p className={`${hero ? "line-clamp-2" : "line-clamp-3"} text-sm leading-snug text-muted-foreground`}>{pane.summary}</p>
         <span className="text-xs font-medium text-primary transition group-hover:translate-x-1">
           {pane.special === "lounge" ? "Enter the lounge →" : "Reveal more →"}
         </span>
