@@ -22,6 +22,8 @@ const warn: CSSProperties = {
   padding: "10px 12px",
   marginTop: 12,
 };
+// Room at the bottom, so the last buttons are never hidden behind a fixed bar on a phone.
+const shell: CSSProperties = { paddingBottom: 96 };
 const small: CSSProperties = { fontSize: "0.9em", opacity: 0.8, margin: "4px 0 0" };
 
 /** Admin screen: what was removed in the last 30 days, with one-tap restore. */
@@ -96,7 +98,7 @@ export function RecycleBin({
   if (hideWhenEmpty && !note && (failed || !data?.ok || items.length === 0)) return null;
 
   return (
-    <section data-recycle-bin aria-label={heading}>
+    <section data-recycle-bin aria-label={heading} style={shell}>
       <h2 style={{ margin: 0 }}>{heading}</h2>
       <p style={small}>
         Anything an admin removes is kept here for {days} days. Restore puts it back exactly as it was. The super admin
