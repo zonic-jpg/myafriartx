@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { PortraitMastersJudgingAdmin } from "@/components/admin/portraitmasters-judging-admin";
 import { PortraitMastersHeatsAdmin } from "@/components/admin/portraitmasters-heats-admin";
+import { PictureUpload } from "@/components/admin/PictureUpload";
 import {
   REGISTRATION_LABELS, fromLocalInput, localDateTime, pmAdminClearTest, pmAdminEntries, pmAdminSaveSeason, pmAdminSeasons, pmAdminSetEntry, pmAdminSetStatus, toLocalInput,
   type FieldMode, type PmAdminEntry, type PmAdminSeason, type PmSettings, type RegistrationKey, type Sponsor,
@@ -79,6 +80,20 @@ function When({ path, label }: { path: string; label: string }) {
     </label>
   );
 }
+function PictureField({ path, label, hint }: { path: string; label: string; hint: string }) {
+  const { draft, set } = useForm();
+  const value: string = getPath(draft, path) ?? "";
+  return (
+    <div className="space-y-2 text-sm">
+      <label className="block">
+        <span className="font-medium">{label}</span>
+        <input className={`${input} mt-1`} maxLength={500} placeholder="https://…" data-pm-set={path} value={value} onChange={(e) => set(path, e.target.value)} />
+      </label>
+      <PictureUpload value={value} onChange={(u) => set(path, u)} name={path} wide />
+      <span className="block text-xs text-muted-foreground">{hint}</span>
+    </div>
+  );
+}
 function SponsorBox({ k, label }: { k: "title" | "peoples_choice"; label: string }) {
   const { draft, set } = useForm();
   const sp: Sponsor = draft.sponsors[k];
@@ -87,7 +102,8 @@ function SponsorBox({ k, label }: { k: "title" | "peoples_choice"; label: string
     <div className="space-y-2">
       <p className="text-sm font-medium">{label}</p>
       <input className={input} placeholder="Name (leave empty for none)" maxLength={80} data-pm-set={`sponsors.${k}.name`} value={sp?.name ?? ""} onChange={(e) => upd({ name: e.target.value })} />
-      <input className={input} placeholder="Logo address (https://…)" maxLength={500} value={sp?.logo_url ?? ""} onChange={(e) => upd({ logo_url: e.target.value })} />
+      <input className={input} placeholder="Logo address (https://…), or choose a picture below" maxLength={500} value={sp?.logo_url ?? ""} onChange={(e) => upd({ logo_url: e.target.value })} />
+      <PictureUpload value={sp?.logo_url ?? ""} onChange={(u) => upd({ logo_url: u || null })} name={`sponsors.${k}.logo_url`} />
       <input className={input} placeholder="Link (https://…)" maxLength={500} value={sp?.link ?? ""} onChange={(e) => upd({ link: e.target.value })} />
     </div>
   );
@@ -169,6 +185,7 @@ export function PortraitMastersAdmin() {
       <div className={card}>
         <h3 className="font-display text-lg">Competitions: PortraitMasters</h3>
         <p className="text-sm text-muted-foreground">Every parameter of a season is set here. The system refuses numbers that do not add up, and a published season's entry terms can be relaxed but not tightened once artists have entered.</p>
+        <p className="text-sm text-muted-foreground" data-pm-many-note>Several competitions can be published at the same time. Each one has its own page, its own entries, judges, heats and votes, and its own banner on the home page.</p>
         <div className="flex flex-wrap items-center gap-2">
           <select className={`${input} max-w-xs`} data-pm-season-select value={sel ?? ""} onChange={(e) => choose(e.target.value)}>
             {(seasons ?? []).map((s) => <option key={s.id} value={s.id}>{s.settings.name} ({s.status})</option>)}
@@ -186,7 +203,7 @@ export function PortraitMastersAdmin() {
         {season ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span data-pm-counts>{season.entries} entr{season.entries === 1 ? "y" : "ies"} received · {season.drafts} unfinished · {season.test_entries} test</span>
-            <a href="/portraitmasters" target="_blank" rel="noreferrer" className={btnGhost} data-pm-view-page>{season.status === "draft" ? "Preview the page" : "Open the public page"}</a>
+            <a href={`/portraitmasters?c=${encodeURIComponent(season.slug)}`} target="_blank" rel="noreferrer" className={btnGhost} data-pm-view-page>{season.status === "draft" ? "Preview the page" : "Open the public page"}</a>
             {season.status !== "published" ? <button type="button" className={btn} data-pm-publish disabled={!!busy} onClick={() => setStatus("published")}>Publish</button> : null}
             {season.status === "published" ? <button type="button" className={btnGhost} data-pm-close disabled={!!busy} onClick={() => setStatus("closed")}>Close the season</button> : null}
             {season.status !== "draft" ? <button type="button" className={btnGhost} data-pm-to-draft disabled={!!busy} onClick={() => setStatus("draft")}>Back to draft</button> : null}
@@ -217,7 +234,7 @@ export function PortraitMastersAdmin() {
           <Txt path="landing.headline" label="Headline" max={120} />
           <Txt path="landing.intro" label="Introduction" max={700} area />
           <Txt path="landing.dates_text" label="Dates line" max={200} hint="For example: Heats every Saturday in March 2027." />
-          <Txt path="landing.hero_image_url" label="Main picture address" max={500} hint="Optional. Must start with https://. Without it the page shows nine easels." />
+          <PictureField path="landing.hero_image_url" label="Main picture" hint="Optional. Choose a picture from this device (JPG, PNG or WebP, up to 15 MB), or paste an address that starts with https://. Without it the page shows nine easels. Press Save afterwards." />
           <div className="space-y-2" data-pm-prizes-edit>
             <p className="text-sm font-medium">Prizes</p>
             {draft.landing.prizes.map((p, i) => (

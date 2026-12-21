@@ -4,15 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteNav } from "@/components/SiteNav";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  DECLARATIONS, blankEntry, entryToFields, localDateTime, pmGallery, pmMyEntry, pmPublicSeason, pmSaveEntry, pmUploadImage,
+  DECLARATIONS, blankEntry, entryToFields, localDateTime, pmGallery, pmLiveSeasons, pmMyEntry, pmPath, pmPublicSeason, pmSaveEntry, pmUploadImage,
   pmWithdrawEntry, wordCount, clockText, pmJudgeHeatQueue, pmJudgeHeatScore, pmJudgeHeats, pmPublicHeat, pmPublicHeats, pmUploadPhoto, pmVote, youtubeEmbed, pmConfirmPlace, pmJudgeOverview, pmJudgeQueue, pmJudgeScore, pmMyPlace, pmPublicShortlist,
   type PmJudgeItem, type PmJudgeSeason, type PmPublicHeat, type PmWindow,
-  type FieldMode, type PmEntry, type PmEntryFields, type PmPublicSeason, type PmSettings, type PmWork, type RegistrationKey,
+  type FieldMode, type PmEntry, type PmEntryFields, type PmPublicSeason, type PmSettings, type PmWork, type RegistrationKey, type Sponsor,
 } from "@/lib/portraitmasters";
 
 export const Route = createFileRoute("/portraitmasters")({
   component: PortraitMastersPage,
-  validateSearch: (s: Record<string, unknown>): { enter?: boolean; judge?: boolean; heat?: number } => ({
+  validateSearch: (s: Record<string, unknown>): { c?: string; enter?: boolean; judge?: boolean; heat?: number } => ({
+    // Which competition: its web name. Left out, the newest published competition is shown.
+    c: typeof s.c === "string" && /^[a-z0-9-]{3,60}$/.test(s.c) ? s.c : undefined,
     heat: Number.isInteger(Number(s.heat)) && Number(s.heat) >= 1 && Number(s.heat) <= 12 ? Number(s.heat) : undefined,
     enter: s.enter === true || s.enter === "true" || s.enter === "1" || s.enter === 1 ? true : undefined,
     judge: s.judge === true || s.judge === "true" || s.judge === "1" || s.judge === 1 ? true : undefined,
@@ -38,15 +40,17 @@ function hours(mins: number): string {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function PortraitMastersPage() {
-  const { enter, judge, heat } = Route.useSearch();
+  const { enter, judge, heat, c } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: season, isLoading, isError, refetch } = useQuery({ queryKey: ["pm", "season"], queryFn: () => pmPublicSeason(null), staleTime: 30_000 });
+  const { data: season, isLoading, isError, refetch } = useQuery({ queryKey: ["pm", "season", c ?? ""], queryFn: () => pmPublicSeason(c ?? null), staleTime: 30_000 });
+  // Every move inside the page keeps the visitor in the same competition.
+  const go = (extra: { enter?: boolean; judge?: boolean; heat?: number }) => navigate({ search: c ? { c, ...extra } : extra });
 
   return (
     <div className="min-h-screen bg-background text-foreground" data-pm-page>
       <SiteNav tone="plain" />
       {judge ? (
-        <JudgeRoom onBack={() => navigate({ search: {} })} />
+        <JudgeRoom onBack={() => go({})} />
       ) : isLoading ? (
         <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6"><p className="text-sm text-muted-foreground">Loading…</p></main>
       ) : isError ? (
@@ -62,12 +66,35 @@ function PortraitMastersPage() {
           <Link to="/" className={`${btnGhost} mt-6`}>Back to MyAfriArt</Link>
         </main>
       ) : heat ? (
-        <HeatPage season={season} heatNo={heat} onBack={() => navigate({ search: {} })} />
+        <HeatPage season={season} heatNo={heat} onBack={() => go({})} />
       ) : enter ? (
-        <EntryForm season={season} onBack={() => navigate({ search: {} })} onChanged={() => refetch()} />
+        <EntryForm season={season} onBack={() => go({})} onChanged={() => refetch()} />
       ) : (
-        <Landing season={season} onEnter={() => navigate({ search: { enter: true } })} onJudge={() => navigate({ search: { judge: true } })} onHeat={(n) => navigate({ search: { heat: n } })} />
+        <Landing season={season} onEnter={() => go({ enter: true })} onJudge={() => go({ judge: true })} onHeat={(n) => go({ heat: n })} />
       )}
+    </div>
+  );
+}
+
+/** A web address a visitor's browser may safely open or load: http or https only. */
+const safeUrl = (u: string | null | undefined): string | null => (u && /^https?:\/\//i.test(u.trim()) ? u.trim() : null);
+
+/** A sponsor as visitors see it: the logo when one is set, the name, and a link to the sponsor's own site. */
+function SponsorMark({ sp, role, name }: { sp: Sponsor; role: string; name: string }) {
+  const [logoFailed, setLogoFailed] = useState(false);
+  if (!sp || !sp.name?.trim()) return null;
+  const logo = safeUrl(sp.logo_url);
+  const link = safeUrl(sp.link);
+  const inner = (
+    <>
+      {logo && !logoFailed ? <img src={logo} alt="" loading="lazy" className="h-9 max-w-[140px] object-contain" data-pm-sponsor-logo onError={() => setLogoFailed(true)} /> : null}
+      <span className="font-medium" data-pm-sponsor-name>{sp.name}</span>
+    </>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-pm-sponsor={name}>
+      <span className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{role}</span>
+      {link ? <a href={link} target="_blank" rel="noopener noreferrer sponsored" className="inline-flex items-center gap-2 underline-offset-2 hover:underline" data-pm-sponsor-link>{inner}</a> : <span className="inline-flex items-center gap-2">{inner}</span>}
     </div>
   );
 }
@@ -92,6 +119,8 @@ function Landing({ season, onEnter, onJudge, onHeat }: { season: PmPublicSeason;
   const d = s.derived;
   const { data: shortlist } = useQuery({ queryKey: ["pm", "shortlist", season.id], queryFn: () => pmPublicShortlist(season.id) });
   const { data: judging = [] } = useQuery({ queryKey: ["pm", "judging"], queryFn: () => pmJudgeOverview(), enabled: season.signed_in });
+  const myPanel = judging.find((j) => j.season_id === season.id) ?? judging[0] ?? null;
+  const { data: allSeasons = [] } = useQuery({ queryKey: ["pm", "seasons"], queryFn: () => pmLiveSeasons(), staleTime: 60_000 });
   const { data: heats = [] } = useQuery({ queryKey: ["pm", "heats", season.id], queryFn: () => pmPublicHeats(season.id), enabled: !!shortlist?.draw_published });
   const { data: gallery = [] } = useQuery({ queryKey: ["pm", "gallery", season.id], queryFn: () => pmGallery(season.id), enabled: s.gallery.on });
   const mine = season.my_entry_status;
@@ -120,9 +149,24 @@ function Landing({ season, onEnter, onJudge, onHeat }: { season: PmPublicSeason;
     <>
       <PreviewNote season={season} />
       <main className="mx-auto max-w-5xl px-4 pb-16 sm:px-6" data-pm-landing data-pm-state={season.state}>
-        {judging.length ? (
+        {allSeasons.length > 1 ? (
+          <nav aria-label="Competitions running now" className="mt-6 flex flex-wrap items-center gap-2 text-sm" data-pm-chooser>
+            <span className="text-muted-foreground">Competitions running now:</span>
+            {allSeasons.map((x) => {
+              const twin = allSeasons.some((y) => y.id !== x.id && y.name === x.name);
+              const on = x.id === season.id;
+              return (
+                <Link key={x.id} to="/portraitmasters" search={{ c: x.slug }} aria-current={on ? "page" : undefined} data-pm-chooser-item={x.slug}
+                  className={`inline-flex min-h-10 items-center rounded-full border px-4 py-1.5 font-medium ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}>
+                  {x.name}{twin ? ` (${x.tagline || x.slug})` : ""}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
+        {myPanel ? (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm" data-pm-judge-link>
-            <span>You are on the judging panel{judging[0].scoring_open ? `: ${judging[0].done} of ${judging[0].total} entries scored.` : "."}</span>
+            <span>You are on the judging panel{myPanel.scoring_open ? `: ${myPanel.done} of ${myPanel.total} entries scored.` : "."}</span>
             <button type="button" className={btnGhost} onClick={onJudge}>Open the scoring room</button>
           </div>
         ) : null}
@@ -141,6 +185,12 @@ function Landing({ season, onEnter, onJudge, onHeat }: { season: PmPublicSeason;
               </p>
             ) : null}
             {s.landing.dates_text ? <p className="mt-2 text-sm text-muted-foreground" data-pm-dates>{s.landing.dates_text}</p> : null}
+            {s.sponsors.title?.name?.trim() || s.sponsors.peoples_choice?.name?.trim() ? (
+              <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-border pt-4" data-pm-sponsors>
+                <SponsorMark sp={s.sponsors.title} role="Title sponsor" name="title" />
+                <SponsorMark sp={s.sponsors.peoples_choice} role="People's Choice sponsor" name="peoples_choice" />
+              </div>
+            ) : null}
           </div>
           <div>
             {s.landing.hero_image_url ? (
@@ -207,6 +257,7 @@ function Landing({ season, onEnter, onJudge, onHeat }: { season: PmPublicSeason;
         {s.voting.on ? (
           <section className="py-8" data-pm-voting>
             <h2 className="font-display text-3xl">Vote for the People's Choice</h2>
+            {s.sponsors.peoples_choice?.name?.trim() ? <div className="mt-2"><SponsorMark sp={s.sponsors.peoples_choice} role="Sponsored by" name="peoples_choice_voting" /></div> : null}
             <p className="mt-3 max-w-2xl text-sm leading-relaxed">
               Voting happens on each heat's page on heat day. It opens {s.voting.opens_after_start_minutes > 0 ? `${plural(s.voting.opens_after_start_minutes, "minute")} after painting starts` : "when painting starts"} and
               closes {s.voting.closes_after_bell_minutes > 0 ? `${plural(s.voting.closes_after_bell_minutes, "minute")} after the final bell` : "at the final bell"}. Any signed-in MyAfriArt member has one vote in each heat and can move it until voting closes.
@@ -223,7 +274,7 @@ function Landing({ season, onEnter, onJudge, onHeat }: { season: PmPublicSeason;
               <p className="mt-3 text-sm text-muted-foreground" data-pm-voting-soon>There is nothing to vote on yet. The voting buttons appear here once the heats are announced.</p>
             )}
             {!season.signed_in ? (
-              <div className="mt-4"><Link to="/login" search={{ redirect: "/portraitmasters", mode: "signup" }} className={btnGhost} data-pm-voting-signup>Create a free account so you are ready to vote</Link></div>
+              <div className="mt-4"><Link to="/login" search={{ redirect: pmPath(season.slug), mode: "signup" }} className={btnGhost} data-pm-voting-signup>Create a free account so you are ready to vote</Link></div>
             ) : null}
           </section>
         ) : null}
@@ -659,7 +710,7 @@ function HeatPage({ season, heatNo, onBack }: { season: PmPublicSeason; heatNo: 
                       heat.voting.signed_in ? (
                         heat.me?.entry_id === p.entry_id ? null :
                         <button type="button" className={mine ? btn : btnGhost} data-pm-vote={p.no} aria-pressed={mine} disabled={!!voteBusy || mine} onClick={() => vote(p.entry_id)}>{voteBusy === p.entry_id ? "Saving…" : mine ? "Your vote" : heat.voting.my_vote ? "Move my vote here" : "Vote"}</button>
-                      ) : <Link to="/login" search={{ redirect: `/portraitmasters?heat=${heat.heat_no}` }} className={btnGhost} data-pm-vote-signin>Sign in to vote</Link>
+                      ) : <Link to="/login" search={{ redirect: pmPath(season.slug, `heat=${heat.heat_no}`) }} className={btnGhost} data-pm-vote-signin>Sign in to vote</Link>
                     ) : null}
                   </figcaption>
                 </figure>
@@ -796,8 +847,8 @@ function EntryForm({ season, onBack, onChanged }: { season: PmPublicSeason; onBa
           <div className="rounded-xl border border-border bg-card p-6">
             <p>Sign in, or create a free MyAfriArt account, to enter. Your entry is saved to your account so you can come back to it.</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link to="/login" search={{ redirect: "/portraitmasters?enter=true" }} className={btn}>Sign in to enter</Link>
-              <Link to="/login" search={{ redirect: "/portraitmasters?enter=true", mode: "signup" }} className={btnGhost}>Create an account</Link>
+              <Link to="/login" search={{ redirect: pmPath(season.slug, "enter=true") }} className={btn}>Sign in to enter</Link>
+              <Link to="/login" search={{ redirect: pmPath(season.slug, "enter=true"), mode: "signup" }} className={btnGhost}>Create an account</Link>
             </div>
           </div>
         </main>

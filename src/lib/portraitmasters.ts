@@ -150,6 +150,23 @@ export const pmLiveSeason = (): Promise<PmPublicSeason | null> => {
   if (!liveSeasonPromise) liveSeasonPromise = pmPublicSeason(null).then((s) => (s && !s.preview ? s : null)).catch(() => null);
   return liveSeasonPromise;
 };
+/** One line about a published competition: enough for the home page banner and the list of competitions. */
+export type PmSeasonCard = {
+  id: string; slug: string; name: string | null; tagline: string | null; headline: string | null;
+  entry_opens_at: string | null; entry_closes_at: string | null; voting_on: boolean;
+  state: "open" | "not_open" | "closed"; my_entry_status: string | null;
+};
+let liveSeasonsPromise: Promise<PmSeasonCard[]> | null = null;
+/** Every published competition, newest first. Several can run at the same time. Asked once per page load. */
+export const pmLiveSeasons = (): Promise<PmSeasonCard[]> => {
+  if (!liveSeasonsPromise) liveSeasonsPromise = rpc<PmSeasonCard[] | null>("pm_public_seasons").then((x) => x ?? []).catch(() => []);
+  return liveSeasonsPromise;
+};
+/** The address of one competition's page, with anything extra (a heat, the entry form) added. */
+export const pmPath = (slug: string | null | undefined, extra = ""): string => {
+  const parts = [slug ? `c=${encodeURIComponent(slug)}` : "", extra].filter(Boolean);
+  return `/portraitmasters${parts.length ? `?${parts.join("&")}` : ""}`;
+};
 // A list is always answered as a list, so a page never has to cope with "nothing".
 export const pmGallery = async (seasonId: string, limit = 60, offset = 0) => (await rpc<PmGalleryItem[] | null>("pm_gallery", { p_season: seasonId, p_limit: limit, p_offset: offset })) ?? [];
 export const pmMyEntry = (seasonId: string) => rpc<PmEntry | null>("pm_my_entry", { p_season: seasonId });

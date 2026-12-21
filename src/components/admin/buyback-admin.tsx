@@ -2,6 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { PictureUpload } from "@/components/admin/PictureUpload";
 import {
   adminListBuyback,
   adminBuybackProofUrl,
@@ -335,10 +336,13 @@ function CertArtistCard({ a }: { a: Row }) {
               <span className="font-medium">Brand name on the certificate</span>
               <input className={`${inputCls} mt-1`} value={brand} maxLength={120} onChange={(e) => setBrand(e.target.value)} placeholder={a.name} />
             </label>
-            <label className="block text-xs">
-              <span className="font-medium">Logo link (PNG or JPG)</span>
-              <input className={`${inputCls} mt-1`} value={logo} maxLength={600} onChange={(e) => setLogo(e.target.value)} placeholder="https://…" />
-            </label>
+            <div className="block text-xs">
+              <label className="block">
+                <span className="font-medium">Logo (PNG or JPG): a link, or a picture from this device</span>
+                <input className={`${inputCls} mt-1`} value={logo} maxLength={600} onChange={(e) => setLogo(e.target.value)} placeholder="https://…" />
+              </label>
+              <div className="mt-2"><PictureUpload value={logo} onChange={setLogo} name="cert_logo_url" /></div>
+            </div>
           </div>
           <fieldset>
             <legend className="text-xs font-medium">Design (choose one)</legend>
