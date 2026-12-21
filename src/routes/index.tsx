@@ -375,6 +375,7 @@ function Landing() {
   const [contentSource, setContentSource] = useState<"live" | "mock">("mock");
   const [paneRetryNonce, setPaneRetryNonce] = useState(0);
   const [paneFailedCount, setPaneFailedCount] = useState(0);
+  const heroPane = panes.find((p) => p.id === "artist") ?? null;
   const registerPaneFailure = useCallback((failed: boolean) => {
     setPaneFailedCount((n) => Math.max(0, n + (failed ? 1 : -1)));
   }, []);
@@ -1088,6 +1089,8 @@ function Landing() {
 
       <main className="mx-auto max-w-6xl px-4 pb-32 pt-6 sm:px-6 sm:pt-10">
         <PortraitMastersBanner />
+        {/* On wide screens the Artist of the week card sits opposite the heading; on smaller screens it stays first in the row below. */}
+        <div className="lg:flex lg:items-center lg:justify-between lg:gap-10">
         <div className="max-w-2xl">
           <h1 className="font-display text-[28px] leading-[1.08] sm:text-5xl md:text-6xl md:leading-[1.05]">
             <span className="block">Discover African art.</span>
@@ -1099,6 +1102,19 @@ function Landing() {
             A curated catalogue of paintings, pastels and sculptures. Buy, sell, or bid in live
             auctions — and preview any piece on your wall first.
           </p>
+        </div>
+          {heroPane && (
+            <div className="hidden lg:block lg:shrink-0" data-hero-artist>
+              <PaneCard
+                pane={heroPane}
+                retryNonce={paneRetryNonce}
+                onFailureChange={ignorePaneFailure}
+                onOpen={() => {
+                  setOpenId(heroPane.id);
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Scrolling panes */}
@@ -1142,6 +1158,7 @@ function Landing() {
               <PaneCard
                 key={p.id}
                 pane={p}
+                className={heroPane && p.id === heroPane.id ? "lg:hidden" : undefined}
                 retryNonce={paneRetryNonce}
                 onFailureChange={registerPaneFailure}
                 onOpen={() => {
@@ -1445,16 +1462,21 @@ function Landing() {
   );
 }
 
+// The copy of the Artist of the week card beside the heading does not count towards "Retry loading images".
+const ignorePaneFailure = () => {};
+
 function PaneCard({
   pane,
   onOpen,
   retryNonce,
   onFailureChange,
+  className,
 }: {
   pane: Pane;
   onOpen: () => void;
   retryNonce: number;
   onFailureChange: (failed: boolean) => void;
+  className?: string;
 }) {
   const ref = useRef<HTMLButtonElement | null>(null);
   const recorded = useRef(false);
@@ -1508,7 +1530,7 @@ function PaneCard({
       ref={ref}
       type="button"
       onClick={onOpen}
-      className="group relative flex w-[260px] flex-shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg sm:w-[320px]"
+      className={`group relative flex w-[260px] flex-shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg sm:w-[320px]${className ? ` ${className}` : ""}`}
     >
       <div className="relative z-10 bg-card px-4 pt-3 pb-2">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
