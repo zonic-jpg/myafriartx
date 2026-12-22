@@ -114,8 +114,8 @@ function DraftCard({ d, run, busy }: { d: LoaderDraft; run: Run; busy: boolean }
           <button type="button" className={btnPrimary} data-loader-approve disabled={busy} onClick={() => run(() => loaderReview(d.id, "approve", fields()), "Approved.")}>Approve</button>
           <button type="button" className={btn} data-loader-save disabled={busy} onClick={() => run(() => loaderReview(d.id, "edit", fields()), "Saved.")}>Save</button>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <select className={`${input} max-w-[14rem]`} aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>{REJECT_REASONS.map((r) => <option key={r}>{r}</option>)}</select>
+        <div className="flex flex-wrap items-center gap-1.5 overflow-hidden p-0.5">
+          <select className={`${input} max-w-[14rem] overflow-hidden text-ellipsis`} aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>{REJECT_REASONS.map((r) => <option key={r}>{r}</option>)}</select>
           <button type="button" className={btn} data-loader-reject disabled={busy} onClick={() => run(() => loaderReview(d.id, "reject", {}, reason), "Not accepted. The artist sees the reason on their page.")}>Do not accept</button>
         </div>
       </div>
