@@ -13,9 +13,9 @@ export const LOADER_MEDIA: { value: string; label: string }[] = MEDIA.map((m: an
 export const mediumLabel = (v: string | null | undefined) => LOADER_MEDIA.find((m) => m.value === v)?.label ?? (v || "");
 
 export type ClaimItem = { id: number; title: string | null; medium: string | null; year: string | null; price: number | null; currency: string; image_url: string; status: string; reject_reason: string | null };
-export type ClaimView = { artist: string; represented_by: string | null; city: string | null; country: string | null; status: string; consented: boolean; items: ClaimItem[] };
+export type ClaimView = { artist: string; represented_by: string | null; city: string | null; country: string | null; status: string; consented: boolean; folder: string; items: ClaimItem[] };
 export type LoaderClaim = {
-  id: number; token: string; artist: string; represented_by: string | null; country: string | null; city: string | null; contact: string | null; source: string | null;
+  id: number; token: string; storage_key: string; artist: string; represented_by: string | null; country: string | null; city: string | null; contact: string | null; source: string | null;
   status: string; consent_method: string | null; consent_at: string | null; consent_name: string | null; consent_detail: string | null;
   artist_id: string | null; artist_code: string | null; is_demo: boolean; created_at: string;
 };
@@ -114,9 +114,24 @@ export async function prepareImage(file: File): Promise<{ blob: Blob; width: num
   if (!blob) throw new Error("That picture could not be prepared. Please try another.");
   return { blob, width: img.naturalWidth, height: img.naturalHeight, sharpness, preview: URL.createObjectURL(blob) };
 }
-/** Upload one prepared photo into the artist's own folder. Returns its public link. */
-export async function uploadIntake(token: string, blob: Blob): Promise<string> {
-  const path = `${token}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+/** Public photo folder in an intake URL. This is storage_key, never the secret claim token. */
+export function intakeFolderFromUrl(url: string): string {
+  const m = String(url || "").match(/\/storage\/v1\/object\/public\/artist-intake\/([^/]+)\//);
+  return m ? m[1] : "";
+}
+
+/** Path inside the intake bucket. `storageKey` is the public folder, not the claim-link token. */
+export function intakeUploadPath(storageKey: string): string {
+  const folder = String(storageKey || "").trim();
+  if (!folder || folder.includes("/") || folder.includes(".")) {
+    throw new Error("This page is not ready for photos. Please open the link again.");
+  }
+  return `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+}
+
+/** Upload one prepared photo into the artist's public folder. Returns its public link. */
+export async function uploadIntake(storageKey: string, blob: Blob): Promise<string> {
+  const path = intakeUploadPath(storageKey);
   const { error } = await supabase.storage.from("artist-intake").upload(path, blob, { contentType: "image/jpeg", upsert: false });
   if (error) throw new Error("A photo did not upload. Please check your connection and try again.");
   const { data } = supabase.storage.from("artist-intake").getPublicUrl(path);

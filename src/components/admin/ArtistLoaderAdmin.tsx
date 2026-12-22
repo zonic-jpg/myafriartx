@@ -178,9 +178,10 @@ function ClaimRow({ c, drafts, isOwner, run, busy }: { c: LoaderClaim; drafts: L
   const copy = async () => { try { await navigator.clipboard.writeText(link); toast.success("Link copied."); } catch { toast.error("Your browser did not allow copying. Select the link and copy it."); } };
   const addWorks = (files: FileList | null) => run(async () => {
     if (!files?.length) return;
+    if (!c.storage_key) throw new Error("This artist's photo folder is missing. Refresh and try again.");
     const items: Record<string, unknown>[] = [];
     for (const file of Array.from(files).slice(0, 15)) {
-      const p = await prepareImage(file); const url = await uploadIntake(c.token, p.blob); URL.revokeObjectURL(p.preview);
+      const p = await prepareImage(file); const url = await uploadIntake(c.storage_key, p.blob); URL.revokeObjectURL(p.preview);
       items.push({ image_url: url, width: String(p.width), height: String(p.height), sharpness: p.sharpness == null ? "" : String(p.sharpness) });
     }
     const r = await loaderAddItems(c.id, items);

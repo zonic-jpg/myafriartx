@@ -72,12 +72,13 @@ function ClaimPage() {
     if (bad >= 0) return setErr(`Work ${bad + 1} needs a title and a medium.`);
     if (agree.some((a) => !a)) return setErr("Please confirm the three statements to continue.");
     if (name.trim().length < 2) return setErr("Please enter your name.");
+    if (!claim?.folder) return setErr("This page is not ready for photos. Please open the link again.");
     try {
       const items: Record<string, unknown>[] = [];
       for (let i = 0; i < picks.length; i++) {
         const p = picks[i];
         setBusy(`Sending photo ${i + 1} of ${picks.length}…`);
-        const url = await uploadIntake(token, p.blob);
+        const url = await uploadIntake(claim.folder, p.blob);
         items.push({ image_url: url, title: p.title.trim(), medium: p.medium, year: p.year.trim(), width_cm: p.widthCm.trim(), height_cm: p.heightCm.trim(), price: p.price.replace(/[^\d.]/g, ""), currency: p.currency, width: String(p.width), height: String(p.height), sharpness: p.sharpness == null ? "" : String(p.sharpness) });
       }
       setBusy("Finishing…");
