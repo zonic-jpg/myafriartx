@@ -19,7 +19,7 @@ const REJECT_REASONS = [
   "This work is already on your page.",
   "The work cannot be seen clearly in this photo.",
 ];
-const input = "w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
+const input = "w-full min-w-0 rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 const btn = "inline-flex min-h-9 items-center rounded-md border border-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50";
 const btnPrimary = "inline-flex min-h-9 items-center rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50";
 const chip = "mr-1 inline-block rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide";

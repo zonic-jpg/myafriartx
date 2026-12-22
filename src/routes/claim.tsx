@@ -19,7 +19,7 @@ const STATEMENTS = [
   "I agree to MyAfriArt showing this page and these works. I can remove them at any time from this link.",
 ];
 const STATUS_WORD: Record<string, string> = { draft: "With our team", approved: "Approved, going live soon", published: "Live on MyAfriArt", rejected: "Not accepted" };
-const input = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+const input = "w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm";
 const money = (i: ClaimItem) => (i.price ? `${i.currency} ${Number(i.price).toLocaleString()}` : "Price on request");
 
 function ClaimPage() {
