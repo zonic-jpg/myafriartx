@@ -12,6 +12,7 @@ import { SiteNav } from "@/components/SiteNav";
 import { priceWithEquivalent, useLiveUsdToNgn } from "@/lib/currency";
 import { mediumLabel } from "@/lib/mediums";
 import { PriceEnquiry } from "@/components/PriceEnquiry";
+import { waShare } from "@/lib/wa-share";
 
 const pieceQuery = (code: string) =>
   queryOptions({
@@ -107,6 +108,15 @@ function PieceDetailPage() {
                 by {p.artist.name} ({p.artist.country})
               </Link>
             )}
+            <a
+              data-wa-share
+              href={waShare(`${p.title}${p.artist?.name ? ` by ${p.artist.name}` : ""} on MyAfriArt: https://myafriart.com/piece/${p.short_code ?? code}`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 block w-fit text-sm underline underline-offset-2"
+            >
+              Share on WhatsApp
+            </a>
           </div>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <Row label="Status" value={p.lifecycle_status === "sold" ? "Sold" : p.lifecycle_status === "in_catalogue" ? "Available" : String(p.lifecycle_status ?? "—").replace(/_/g, " ")} />

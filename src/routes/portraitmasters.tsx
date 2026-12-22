@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { waShare } from "@/lib/wa-share";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteNav } from "@/components/SiteNav";
@@ -725,9 +726,13 @@ function HeatPage({ season, heatNo, onBack }: { season: PmPublicSeason; heatNo: 
 
 function ShareButton({ no, name, title }: { no: number; name: string | null; title: string }) {
   const [done, setDone] = useState(false);
+  const text = `${name ? `${name} has` : `Entry No. ${no} has`} entered ${title} on MyAfriArt.`;
+  // The link keeps the competition being viewed, so a shared entry opens in the right competition.
+  const entryUrl = () => `${window.location.origin}/portraitmasters${window.location.search}#entry-${no}`;
+  const [wa, setWa] = useState("");
+  useEffect(() => { setWa(waShare(`${text} Have a look and vote: ${entryUrl()}`)); }, [no, name, title]);
   const share = async () => {
-    const url = `${window.location.origin}/portraitmasters#entry-${no}`;
-    const text = `${name ? `${name} has` : `Entry No. ${no} has`} entered ${title} on MyAfriArt.`;
+    const url = entryUrl();
     try {
       if (navigator.share) { await navigator.share({ title, text, url }); return; }
       await navigator.clipboard.writeText(`${text} ${url}`);
@@ -735,7 +740,12 @@ function ShareButton({ no, name, title }: { no: number; name: string | null; tit
       setTimeout(() => setDone(false), 2500);
     } catch { /* the person closed the share sheet */ }
   };
-  return <button type="button" className="text-xs font-medium underline underline-offset-2" data-pm-share onClick={share}>{done ? "Link copied" : "Share"}</button>;
+  return (
+    <span className="inline-flex items-center gap-3">
+      <button type="button" className="text-xs font-medium underline underline-offset-2" data-pm-share onClick={share}>{done ? "Link copied" : "Share"}</button>
+      {wa ? <a className="text-xs font-medium underline underline-offset-2" data-pm-share-wa data-wa-share href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a> : null}
+    </span>
+  );
 }
 
 function Picture({ value, onChange, maxMb, name, disabled }: { value: string; onChange: (url: string) => void; maxMb: number; name: string; disabled?: boolean }) {

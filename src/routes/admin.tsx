@@ -42,6 +42,7 @@ import { PayoutsAdmin } from "@/components/admin/payouts-admin";
 import { ArtistAccountsAdmin } from "@/components/admin/ArtistAccountsAdmin";
 import { ReelLeaversAdmin } from "@/components/admin/ReelLeaversAdmin";
 import { RecycleBinAdmin } from "@/components/admin/RecycleBinAdmin";
+import { ArtistLoaderAdmin } from "@/components/admin/ArtistLoaderAdmin";
 import { DisputesAdmin } from "@/components/admin/disputes-admin";
 import { adminListCollateral, adminUpdateCollateral } from "@/lib/collateral.functions";
 import { BuybackAdmin, CertificatesAdmin } from "@/components/admin/buyback-admin";
@@ -205,12 +206,13 @@ type Tab =
   | "pricing"
   | "payouts"
   | "recycle"
+  | "loader"
   | "approvals";
 
 const TAB_IDS: Tab[] = [
   "submissions", "enquiries", "letters", "intake", "studio", "settings", "artworks", "artists", "styles", "renders",
   "panes", "events", "competitions", "media", "allocation", "lookup", "transactions", "analytics", "brokerage",
-  "buyback", "certificates", "collateral", "auctions", "kyc", "disputes", "pricing", "payouts", "recycle", "approvals",
+  "buyback", "certificates", "collateral", "auctions", "kyc", "disputes", "pricing", "payouts", "recycle", "loader", "approvals",
 ];
 
 function AdminInner({ isOwner }: { isOwner: boolean }) {
@@ -291,7 +293,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
               onClick={() => setTab(t)}
               className={`-mb-px border-b-2 px-4 py-2 text-sm capitalize ${tab === t ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
             >
-              {t === "recycle" ? "recycle bin" : t}
+              {t === "recycle" ? "recycle bin" : t === "loader" ? "artist loader" : t}
             </button>
           ))}
         </div>
@@ -344,6 +346,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
             {tab === "pricing" && <ServicePricingAdmin />}
             {tab === "payouts" && <><PayoutsAdmin /><ArtistAccountsAdmin /></>}
             {tab === "recycle" && <RecycleBinAdmin />}
+            {tab === "loader" && <ArtistLoaderAdmin />}
           </div>
         )}
       </main>

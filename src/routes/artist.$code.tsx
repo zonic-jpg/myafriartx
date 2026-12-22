@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { waShare } from "@/lib/wa-share";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -107,6 +108,17 @@ function ArtistDetailPage() {
               {[a.primary_medium, a.country, a.domicile_city].filter(Boolean).join(" · ")}
               {a.date_of_birth ? ` · b. ${new Date(a.date_of_birth).getFullYear()}` : ""}
             </p>
+            {a.short_code && (
+              <a
+                data-wa-share
+                href={waShare(`${a.name} on MyAfriArt: https://myafriart.com/artist/${a.short_code}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-fit text-sm underline underline-offset-2"
+              >
+                Share on WhatsApp
+              </a>
+            )}
             {a.bio && <p className="text-sm leading-relaxed">{a.bio}</p>}
             {website && (
               <a

@@ -238,7 +238,17 @@ export const getArtistDetail = createServerFn({ method: "GET" })
           admin.from("artists").select(cols).eq(key, data.idOrCode).maybeSingle(),
         );
       const withOutreach = await load(`${detailCols}, ${ARTIST_OUTREACH_COLS}`);
-      const artist = (withOutreach.data ?? (await load(detailCols)).data) as any;
+      let artist = (withOutreach.data ?? (await load(detailCols)).data) as any;
+      if (artist) {
+        // A profile the loader made, later taken off the site at the artist's request, is no longer shown.
+        try {
+          const { data: closed } = await ((await __get_admin()) as any)
+            .from("artist_claims").select("id").eq("artist_id", artist.id).eq("artist_made", true).in("status", ["opted_out", "removed"]).limit(1);
+          const { data: open } = await ((await __get_admin()) as any)
+            .from("artist_claims").select("id").eq("artist_id", artist.id).in("status", ["claimed", "live"]).limit(1);
+          if (closed?.length && !open?.length) artist = null;
+        } catch { /* the loader tables are optional */ }
+      }
       if (artist) {
         const isOutreach = artist.profile_status === "unclaimed_outreach";
         if (isOutreach) {

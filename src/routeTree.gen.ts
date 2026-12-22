@@ -21,6 +21,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as DisputesRouteImport } from './routes/disputes'
 import { Route as CollateralRouteImport } from './routes/collateral'
+import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as BuybackRouteImport } from './routes/buyback'
 import { Route as AuctionRouteImport } from './routes/auction'
 import { Route as ArtistAccountRouteImport } from './routes/artist-account'
@@ -97,6 +98,11 @@ const DisputesRoute = DisputesRouteImport.update({
 const CollateralRoute = CollateralRouteImport.update({
   id: '/collateral',
   path: '/collateral',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaimRoute = ClaimRouteImport.update({
+  id: '/claim',
+  path: '/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BuybackRoute = BuybackRouteImport.update({
@@ -191,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/artist-account': typeof ArtistAccountRoute
   '/auction': typeof AuctionRoute
   '/buyback': typeof BuybackRoute
+  '/claim': typeof ClaimRoute
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/artist-account': typeof ArtistAccountRoute
   '/auction': typeof AuctionRoute
   '/buyback': typeof BuybackRoute
+  '/claim': typeof ClaimRoute
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
@@ -254,6 +262,7 @@ export interface FileRoutesById {
   '/artist-account': typeof ArtistAccountRoute
   '/auction': typeof AuctionRoute
   '/buyback': typeof BuybackRoute
+  '/claim': typeof ClaimRoute
   '/collateral': typeof CollateralRoute
   '/disputes': typeof DisputesRoute
   '/events': typeof EventsRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/artist-account'
     | '/auction'
     | '/buyback'
+    | '/claim'
     | '/collateral'
     | '/disputes'
     | '/events'
@@ -318,6 +328,7 @@ export interface FileRouteTypes {
     | '/artist-account'
     | '/auction'
     | '/buyback'
+    | '/claim'
     | '/collateral'
     | '/disputes'
     | '/events'
@@ -349,6 +360,7 @@ export interface FileRouteTypes {
     | '/artist-account'
     | '/auction'
     | '/buyback'
+    | '/claim'
     | '/collateral'
     | '/disputes'
     | '/events'
@@ -381,6 +393,7 @@ export interface RootRouteChildren {
   ArtistAccountRoute: typeof ArtistAccountRoute
   AuctionRoute: typeof AuctionRoute
   BuybackRoute: typeof BuybackRoute
+  ClaimRoute: typeof ClaimRoute
   CollateralRoute: typeof CollateralRoute
   DisputesRoute: typeof DisputesRoute
   EventsRoute: typeof EventsRoute
@@ -489,6 +502,13 @@ declare module '@tanstack/react-router' {
       path: '/collateral'
       fullPath: '/collateral'
       preLoaderRoute: typeof CollateralRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claim': {
+      id: '/claim'
+      path: '/claim'
+      fullPath: '/claim'
+      preLoaderRoute: typeof ClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/buyback': {
@@ -632,6 +652,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArtistAccountRoute: ArtistAccountRoute,
   AuctionRoute: AuctionRoute,
   BuybackRoute: BuybackRoute,
+  ClaimRoute: ClaimRoute,
   CollateralRoute: CollateralRoute,
   DisputesRoute: DisputesRoute,
   EventsRoute: EventsRoute,
