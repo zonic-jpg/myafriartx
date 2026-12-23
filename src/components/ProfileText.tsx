@@ -54,7 +54,7 @@ export function ProfileText({ text }: { text: string }) {
             <div
               key={i}
               data-profile-pictures
-              className={`grid gap-3 ${lines.length === 1 ? "max-w-sm" : lines.length % 3 === 0 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}
+              className={`grid gap-3 ${lines.length === 1 ? "max-w-md" : lines.length % 3 === 0 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}
             >
               {lines.map((l, j) => {
                 const m = PICTURE.exec(l)!;
@@ -66,7 +66,11 @@ export function ProfileText({ text }: { text: string }) {
                         alt={m[1]}
                         loading="lazy"
                         decoding="async"
-                        className="aspect-[3/4] w-full rounded-md border border-border bg-muted object-cover"
+                        className={
+                          lines.length === 1
+                            ? "h-auto w-full rounded-md border border-border bg-muted"
+                            : "aspect-[3/4] w-full rounded-md border border-border bg-muted object-cover"
+                        }
                       />
                     </a>
                     {m[1] && (
