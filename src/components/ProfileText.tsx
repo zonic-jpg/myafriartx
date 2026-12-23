@@ -50,16 +50,18 @@ export function ProfileText({ text }: { text: string }) {
           );
         }
         if (lines.every((l) => PICTURE.test(l))) {
+          // An odd number of pictures: the first one leads at full width in its own shape, the rest pair up beneath it.
+          const lead = lines.length > 1 && lines.length % 2 === 1;
           return (
             <div
               key={i}
               data-profile-pictures
-              className={`grid gap-3 ${lines.length === 1 ? "max-w-md" : lines.length % 3 === 0 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}
+              className={`grid gap-3 ${lines.length === 1 ? "max-w-md" : "grid-cols-2"}`}
             >
               {lines.map((l, j) => {
                 const m = PICTURE.exec(l)!;
                 return (
-                  <figure key={j} className="min-w-0">
+                  <figure key={j} className={`min-w-0${lead && j === 0 ? " col-span-2" : ""}`}>
                     <a href={m[2]} target="_blank" rel="noreferrer noopener">
                       <img
                         src={m[2]}
@@ -67,7 +69,7 @@ export function ProfileText({ text }: { text: string }) {
                         loading="lazy"
                         decoding="async"
                         className={
-                          lines.length === 1
+                          lines.length === 1 || (lead && j === 0)
                             ? "h-auto w-full rounded-md border border-border bg-muted"
                             : "aspect-[3/4] w-full rounded-md border border-border bg-muted object-cover"
                         }
