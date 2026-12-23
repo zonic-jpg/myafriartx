@@ -54,7 +54,7 @@ export function ProfileText({ text }: { text: string }) {
             <div
               key={i}
               data-profile-pictures
-              className={`grid gap-3 ${lines.length > 1 ? "grid-cols-2 sm:grid-cols-3" : "max-w-sm"}`}
+              className={`grid gap-3 ${lines.length === 1 ? "max-w-sm" : lines.length % 3 === 0 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}
             >
               {lines.map((l, j) => {
                 const m = PICTURE.exec(l)!;
