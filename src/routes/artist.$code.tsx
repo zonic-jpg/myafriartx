@@ -7,6 +7,8 @@ import { getArtistDetail, bumpView } from "@/lib/catalogue.functions";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { localImageForKey } from "@/lib/local-image-assets";
 import { outreachWebsiteHref } from "@/lib/outreach-artists";
+import { ProfileText } from "@/components/ProfileText";
+import { getLandingPanes } from "@/lib/pane-views.functions";
 import { SiteNav } from "@/components/SiteNav";
 
 const artistQuery = (code: string) =>
@@ -57,6 +59,25 @@ function ArtistDetailPage() {
   const works = data?.works ?? [];
   const isOutreach = a?.profile_status === "unclaimed_outreach";
   const website = outreachWebsiteHref(a?.website);
+  // The home page's "Artist in focus" card names one artist; that artist's page carries the same label.
+  const fetchPanes = useServerFn(getLandingPanes);
+  const [focusLabel, setFocusLabel] = useState<string | null>(null);
+  useEffect(() => {
+    let off = false;
+    setFocusLabel(null);
+    const name = String(a?.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (!name) return;
+    fetchPanes()
+      .then(({ panes }) => {
+        const pane = (panes ?? []).find((x: any) => x.pane_id === "artist");
+        const title = String(pane?.title || "").trim().toLowerCase().replace(/\s+/g, " ");
+        if (!off && pane && title === name) setFocusLabel(pane.kicker || "Artist in focus");
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [a?.name]);
   if (!a) {
     return (
       <div className="mx-auto max-w-2xl p-8 text-center">
@@ -103,6 +124,14 @@ function ArtistDetailPage() {
                 {a.short_code} · UUID {a.id}
               </p>
             )}
+            {focusLabel && (
+              <p
+                data-artist-focus
+                className="w-fit rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"
+              >
+                {focusLabel}
+              </p>
+            )}
             <h1 className="font-display text-3xl">{a.name}</h1>
             <p className="text-sm text-muted-foreground">
               {[a.primary_medium, a.country, a.domicile_city].filter(Boolean).join(" · ")}
@@ -119,7 +148,16 @@ function ArtistDetailPage() {
                 Share on WhatsApp
               </a>
             )}
-            {a.bio && <p className="text-sm leading-relaxed">{a.bio}</p>}
+            {a.bio && <ProfileText text={a.bio} />}
+            {!isOutreach && a.outreach_status === "seed" && a.bio && works.length === 0 && (
+              <p
+                data-editorial-note
+                className="max-w-prose rounded-md border border-dashed border-border bg-muted/40 p-3 text-xs text-muted-foreground"
+              >
+                Editorial profile written by MyAfriArt from published sources. {a.name} has not yet
+                joined MyAfriArt, and works will appear here only with the artist's agreement.
+              </p>
+            )}
             {website && (
               <a
                 href={website}

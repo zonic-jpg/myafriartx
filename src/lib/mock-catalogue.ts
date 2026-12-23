@@ -5,10 +5,6 @@
  * detail routes can resolve without a live database.
  */
 import { generativeArtworkUri, artworkPalette } from "@/lib/local-image-assets";
-import {
-  FEATURED_SEED_ARTISTS,
-  FEATURED_SEED_ARTWORKS,
-} from "@/lib/editorial-seed";
 
 const currentYear = new Date().getFullYear();
 
@@ -270,14 +266,9 @@ function buildMockCatalogue(): { artworks: MockArtwork[]; artists: MockArtist[] 
 
 const BUILT = buildMockCatalogue();
 
-export const LOCAL_MOCK_ARTWORKS: MockArtwork[] = [
-  ...FEATURED_SEED_ARTWORKS,
-  ...BUILT.artworks,
-];
-export const LOCAL_MOCK_ARTISTS: MockArtist[] = [
-  ...FEATURED_SEED_ARTISTS,
-  ...BUILT.artists,
-];
+// Sample works are invented and must never carry a real artist's name, so the catalogue samples are the built ones only.
+export const LOCAL_MOCK_ARTWORKS: MockArtwork[] = [...BUILT.artworks];
+export const LOCAL_MOCK_ARTISTS: MockArtist[] = [...BUILT.artists];
 
 export function isMockCatalogueCode(idOrCode: string): boolean {
   const s = idOrCode.trim().toUpperCase();

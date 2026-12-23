@@ -167,13 +167,14 @@ const FALLBACK_GRADIENT = "from-stone-700 via-zinc-800 to-black";
 const FALLBACK_PANES: Pane[] = [
   {
     id: "artist",
-    kicker: "Artist of the week",
-    title: "Adaeze Okonkwo",
+    kicker: "Artist in focus",
+    title: "Dotun Popoola",
     summary:
-      "Lagos-based painter blending Nsibidi script with bold oil abstractions. Her new series channels market noise into colour. Featured this week across the Studio.",
+      "Sculptor from Ile-Ife who welds discarded metal into horses, roosters, eagles and human figures. Founder of the Scrap Art Museum.",
     reveal:
-      "Discover Adaeze's process, studio notes, and the works shaping the marketplace this week.",
+      "Born in Lagos in 1981, he trained at Auchi Polytechnic and Obafemi Awolowo University, learnt to weld in South Dakota, and has shown from Dubai and Baku to Abuja.",
     ...MOCK_PANE_ASSETS.artist,
+    image: "/media/focus-metal.jpg",
   },
   {
     id: "event",
@@ -602,9 +603,25 @@ function Landing() {
     scrollToCatalogue();
   });
 
+  // Artist in focus: when the card's title is the name of an artist in the catalogue, the card opens that artist's page.
+  const focusArtistCode = useMemo(() => {
+    const p = panes.find((x) => x.id === "artist");
+    if (!p) return null;
+    const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+    const hit = catalogueArtists.find(
+      (ca) => ca.short_code && ca.name && norm(ca.name) === norm(p.title),
+    );
+    return hit?.short_code ?? null;
+  }, [panes, catalogueArtists]);
+
   const openPaneDestination = (pane: Pane) => {
     if (pane.special === "lounge") {
       requestLounge();
+      return;
+    }
+    if (pane.id === "artist" && focusArtistCode) {
+      setOpenId(null);
+      navigate({ to: "/artist/$code", params: { code: focusArtistCode } } as never);
       return;
     }
     if (pane.to === "/" && pane.scope) {
@@ -1090,7 +1107,7 @@ function Landing() {
 
       <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 sm:px-6 sm:pt-6">
         <PortraitMastersBanner />
-        {/* On wide screens the Artist of the week card sits opposite the heading; on smaller screens it stays first in the row below. */}
+        {/* On wide screens the Artist in focus card sits opposite the heading; on smaller screens it stays first in the row below. */}
         <div className="lg:flex lg:items-center lg:gap-7">
         <div className="max-w-2xl lg:shrink-0">
           <h1 className="font-display text-[26px] leading-[1.1] min-[380px]:text-[28px] sm:text-5xl sm:leading-[1.06] lg:text-4xl lg:leading-[1.12]">
@@ -1438,6 +1455,7 @@ function Landing() {
           active={active}
           onClose={() => setOpenId(null)}
           onExplore={() => openPaneDestination(active)}
+          exploreLabel={active.id === "artist" && focusArtistCode ? "Read the full profile →" : undefined}
         />
       )}
 
@@ -1467,7 +1485,9 @@ function Landing() {
           summary: p.summary,
           image: paneImageFor(p),
           to:
-            p.to === "/" && p.scope
+            p.id === "artist" && focusArtistCode
+              ? `/artist/${focusArtistCode}`
+              : p.to === "/" && p.scope
               ? `/?scope=${p.scope}&focus=${p.scope}`
               : p.to === "/lounge" && p.loungeTab
                 ? `/lounge?tab=${p.loungeTab}`
@@ -1478,7 +1498,7 @@ function Landing() {
   );
 }
 
-// The copy of the Artist of the week card beside the heading does not count towards "Retry loading images".
+// The copy of the Artist in focus card beside the heading does not count towards "Retry loading images".
 const ignorePaneFailure = () => {};
 
 function PaneCard({
@@ -1741,10 +1761,12 @@ function RevealModal({
   active,
   onClose,
   onExplore,
+  exploreLabel,
 }: {
   active: Pane;
   onClose: () => void;
   onExplore: () => void;
+  exploreLabel?: string;
 }) {
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
   return (
@@ -1796,7 +1818,7 @@ function RevealModal({
               onClick={onExplore}
               className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
-              {active.exploreLabel ?? "Explore →"}
+              {exploreLabel ?? active.exploreLabel ?? "Explore →"}
             </button>
           </div>
         </div>
