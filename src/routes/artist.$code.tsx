@@ -7,7 +7,8 @@ import { getArtistDetail, bumpView } from "@/lib/catalogue.functions";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { localImageForKey } from "@/lib/local-image-assets";
 import { outreachWebsiteHref } from "@/lib/outreach-artists";
-import { ProfileText } from "@/components/ProfileText";
+import { ProfileText, isRichProfile } from "@/components/ProfileText";
+import { ArtistFocusProfile } from "@/components/ArtistFocusProfile";
 import { getLandingPanes } from "@/lib/pane-views.functions";
 import { SiteNav } from "@/components/SiteNav";
 
@@ -89,11 +90,23 @@ function ArtistDetailPage() {
     );
   }
 
+  // A write-up with sections gets the full profile layout; a plain one keeps the simple layout.
+  const rich = isRichProfile(a.bio);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteNav tone="brand" />
 
-      <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
+      <main className={`mx-auto space-y-8 px-4 py-8 sm:px-6 ${rich ? "max-w-6xl" : "max-w-5xl"}`}>
+        {rich ? (
+          <ArtistFocusProfile
+            artist={a}
+            focusLabel={focusLabel}
+            website={website}
+            editorialNote={!isOutreach && a.outreach_status === "seed" && works.length === 0}
+            adminLine={isAdmin ? `${a.short_code} · UUID ${a.id}` : null}
+          />
+        ) : (
         <section className="grid gap-6 md:grid-cols-[200px_1fr]">
           <div className="aspect-square overflow-hidden rounded-lg border border-border bg-muted">
             {a.portrait_url && !portraitFailed ? (
@@ -186,7 +199,9 @@ function ArtistDetailPage() {
             <p className="text-xs text-muted-foreground">Views: {a.view_count ?? 0}</p>
           </div>
         </section>
+        )}
 
+        {!(rich && works.length === 0) && (
         <section>
           <h2 className="font-display text-2xl">Works ({works.length})</h2>
           {works.length === 0 ? (
@@ -255,6 +270,7 @@ function ArtistDetailPage() {
             </div>
           )}
         </section>
+        )}
       </main>
     </div>
   );
