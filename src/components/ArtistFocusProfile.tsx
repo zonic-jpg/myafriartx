@@ -34,6 +34,32 @@ function picturesOf(blocks: ProfileBlock[]): ProfilePicture[] {
   return blocks.flatMap((b) => (b.kind === "pictures" ? b.pictures : []));
 }
 
+// Two columns of pictures on a phone, three on a wider screen.
+function useGalleryColumns() {
+  const [n, setN] = useState(2);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const apply = () => setN(mq.matches ? 3 : 2);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  return n;
+}
+
+// Each picture goes to the shortest column so far, so the columns end close to level.
+function intoColumns(pictures: ProfilePicture[], count: number): ProfilePicture[][] {
+  const columns: ProfilePicture[][] = Array.from({ length: count }, () => []);
+  const heights = new Array<number>(count).fill(0);
+  for (const p of pictures) {
+    let k = 0;
+    for (let c = 1; c < count; c++) if (heights[c] < heights[k] - 0.001) k = c;
+    columns[k].push(p);
+    heights[k] += (p.width && p.height ? p.height / p.width : 1.25) + 0.14;
+  }
+  return columns;
+}
+
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <div>
@@ -68,7 +94,7 @@ function Blocks({ blocks, id }: { blocks: ProfileBlock[]; id: string }) {
                         {m[1]}
                       </p>
                       <p className="mt-1 text-[15px] leading-relaxed text-foreground/90">
-                        {profileInline(m[2], `${id}-${i}-${j}`)}
+                        {profileInline(m[2].charAt(0).toUpperCase() + m[2].slice(1), `${id}-${i}-${j}`)}
                       </p>
                     </li>
                   );
@@ -172,6 +198,7 @@ export function ArtistFocusProfile({
   const { intro, sections } = useMemo(() => splitSections(parseProfile(a.bio || "")), [a.bio]);
   const [portraitFailed, setPortraitFailed] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
+  const galleryColumns = useGalleryColumns();
 
   const glance = sections.find((s) => s.title.toLowerCase() === "at a glance") ?? null;
   const facts = (glance?.blocks ?? [])
@@ -219,6 +246,7 @@ export function ArtistFocusProfile({
           alt={p.caption}
           loading="lazy"
           decoding="async"
+          style={p.width && p.height ? { aspectRatio: `${p.width} / ${p.height}` } : undefined}
           className="h-auto w-full transition duration-300 hover:scale-[1.02]"
         />
       </button>
@@ -344,11 +372,15 @@ export function ArtistFocusProfile({
           return (
             <section key={gi} data-focus-section="gallery">
               <SectionTitle>{first.title}</SectionTitle>
-              <div className="mt-5 columns-2 gap-3 md:columns-3 [&>figure]:mb-3">
-                {pics.map((p, i) => picture(p, i))}
+              <div className="mt-5 flex items-start gap-3" data-focus-gallery>
+                {intoColumns(pics, galleryColumns).map((column, c) => (
+                  <div key={c} className="flex min-w-0 flex-1 flex-col gap-3">
+                    {column.map((p) => picture(p, allPictures.indexOf(p)))}
+                  </div>
+                ))}
               </div>
               {rest.length > 0 && (
-                <div className="mt-1 text-xs text-muted-foreground [&_p]:text-xs [&_p]:text-muted-foreground">
+                <div className="mt-3 text-xs text-muted-foreground [&_p]:text-xs [&_p]:text-muted-foreground">
                   <Blocks blocks={rest} id={`g${gi}`} />
                 </div>
               )}

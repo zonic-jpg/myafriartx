@@ -6,14 +6,15 @@ import type { ReactNode } from "react";
 //   "- " makes a list item,
 //   [label](https://…) makes a link,
 //   a block made only of ![caption](https://…) lines is a set of pictures.
-export type ProfilePicture = { caption: string; src: string };
+// A picture address may end with its size, "#1200x1600", so the page can lay pictures out before they load.
+export type ProfilePicture = { caption: string; src: string; width?: number; height?: number };
 export type ProfileBlock =
   | { kind: "heading"; text: string }
   | { kind: "text"; text: string }
   | { kind: "list"; items: string[] }
   | { kind: "pictures"; pictures: ProfilePicture[] };
 
-const PICTURE = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)$/;
+const PICTURE = /^!\[([^\]]*)\]\((https:\/\/[^\s)#]+)(?:#(\d{2,5})x(\d{2,5}))?\)$/;
 
 export function parseProfile(text: string): ProfileBlock[] {
   const out: ProfileBlock[] = [];
@@ -34,7 +35,9 @@ export function parseProfile(text: string): ProfileBlock[] {
         kind: "pictures",
         pictures: lines.map((l) => {
           const m = PICTURE.exec(l)!;
-          return { caption: m[1], src: m[2] };
+          return m[3] && m[4]
+            ? { caption: m[1], src: m[2], width: Number(m[3]), height: Number(m[4]) }
+            : { caption: m[1], src: m[2] };
         }),
       });
     } else if (lines.every((l) => l.startsWith("- "))) {
