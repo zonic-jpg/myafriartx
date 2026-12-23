@@ -94,7 +94,7 @@ function ArtistDetailPage() {
       <SiteNav tone="brand" />
 
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-        <section className="grid gap-6 md:grid-cols-[200px,1fr]">
+        <section className="grid gap-6 md:grid-cols-[200px_1fr]">
           <div className="aspect-square overflow-hidden rounded-lg border border-border bg-muted">
             {a.portrait_url && !portraitFailed ? (
               <img
