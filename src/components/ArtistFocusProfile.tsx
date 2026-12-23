@@ -457,9 +457,14 @@ export function ArtistFocusProfile({
             className={`grid gap-6 ${group.length > 1 ? "md:grid-cols-2" : ""}`}
           >
             {group.map((s, si) => (
-              <section key={si} className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+              <section
+                key={si}
+                className={`rounded-2xl border border-border bg-card p-5 sm:p-7 ${
+                  group.length === 1 ? "md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,9fr)] md:gap-8" : ""
+                }`}
+              >
                 <SectionTitle>{s.title}</SectionTitle>
-                <div className="mt-5">
+                <div className={group.length === 1 ? "mt-5 md:mt-1" : "mt-5"}>
                   <Blocks blocks={s.blocks} id={`t${gi}-${si}`} />
                 </div>
               </section>
