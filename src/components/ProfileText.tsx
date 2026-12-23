@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 // A profile written as plain text with light structure: a blank line starts a new block,
 // "## " makes a sub-heading, "- " makes a list item and [label](https://…) makes a link.
+// A block made only of ![caption](https://…) lines is shown as a row of pictures.
+const PICTURE = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)$/;
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
@@ -45,6 +47,37 @@ export function ProfileText({ text }: { text: string }) {
             <h2 key={i} className="pt-2 font-display text-lg">
               {lines[0].slice(3)}
             </h2>
+          );
+        }
+        if (lines.every((l) => PICTURE.test(l))) {
+          return (
+            <div
+              key={i}
+              data-profile-pictures
+              className={`grid gap-3 ${lines.length > 1 ? "grid-cols-2 sm:grid-cols-3" : "max-w-sm"}`}
+            >
+              {lines.map((l, j) => {
+                const m = PICTURE.exec(l)!;
+                return (
+                  <figure key={j} className="min-w-0">
+                    <a href={m[2]} target="_blank" rel="noreferrer noopener">
+                      <img
+                        src={m[2]}
+                        alt={m[1]}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[3/4] w-full rounded-md border border-border bg-muted object-cover"
+                      />
+                    </a>
+                    {m[1] && (
+                      <figcaption className="mt-1 text-xs leading-snug text-muted-foreground">
+                        {m[1]}
+                      </figcaption>
+                    )}
+                  </figure>
+                );
+              })}
+            </div>
           );
         }
         if (lines.every((l) => l.startsWith("- "))) {

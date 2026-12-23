@@ -174,7 +174,7 @@ const FALLBACK_PANES: Pane[] = [
     reveal:
       "Born in Lagos in 1981, he trained at Auchi Polytechnic and Obafemi Awolowo University, learnt to weld in South Dakota, and has shown from Dubai and Baku to Abuja.",
     ...MOCK_PANE_ASSETS.artist,
-    image: "/media/focus-metal.jpg",
+    image: "/media/focus/popoola-card.jpg",
   },
   {
     id: "event",
