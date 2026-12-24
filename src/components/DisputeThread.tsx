@@ -29,7 +29,7 @@ export function DisputeThread({ disputeId, viewer }: { disputeId: string; viewer
     if (!open) return;
     const t = setInterval(() => {
       if (document.visibilityState === "visible") load();
-    }, 15000);
+    }, 5000);
     return () => clearInterval(t);
   }, [open, disputeId]);
 
