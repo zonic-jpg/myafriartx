@@ -78,7 +78,7 @@ function PieceDetailPage() {
       <SiteNav tone="brand" />
 
       <main className="mx-auto grid max-w-5xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-2">
-        <div className="aspect-[4/5] overflow-hidden rounded-lg border border-border bg-muted md:aspect-auto md:max-h-[75vh]">
+        <div className="self-start overflow-hidden rounded-lg border border-border bg-muted" data-piece-frame>
           {p.image_url && (
             <EnlargeableImage
               src={p.image_url}
@@ -87,7 +87,7 @@ function PieceDetailPage() {
                 const fallback = generativeArtworkUri((p as any).id || (p as any).title);
                 if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
               }}
-              className="h-full w-full object-contain"
+              className="block h-auto w-full"
             />
           )}
         </div>

@@ -114,7 +114,7 @@ function ArtistDetailPage() {
                 src={a.portrait_url}
                 alt={a.name}
                 onError={() => setPortraitFailed(true)}
-                className="h-full w-full object-contain"
+                className="h-full w-full object-cover"
               />
             ) : (
               // No portrait supplied: show the artist's initials, never a stand-in photo of someone else.
@@ -222,7 +222,7 @@ function ArtistDetailPage() {
                             const fallback = localImageForKey(w.id || w.title);
                             if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
                           }}
-                          className="h-full w-full object-contain transition group-hover:opacity-90"
+                          className="h-full w-full object-cover transition group-hover:opacity-90"
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center p-3 text-center text-xs text-muted-foreground">

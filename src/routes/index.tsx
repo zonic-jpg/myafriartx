@@ -161,7 +161,9 @@ const MOCK_PANE_ASSETS: Record<string, PaneVisual> = {
   },
 };
 
-const PANE_ASSET_VERSION = "pane-assets-v1";
+// Rule for every pane: one picture per pane, and it fills the pane (object-cover). Never a picture with bars beside it,
+// and never two pictures joined into one.
+const PANE_ASSET_VERSION = "pane-assets-v2";
 const FALLBACK_GRADIENT = "from-stone-700 via-zinc-800 to-black";
 
 const FALLBACK_PANES: Pane[] = [
@@ -1216,7 +1218,7 @@ function Landing() {
               <img
                 src={paneEvent}
                 alt=""
-                className="h-full w-full object-contain opacity-40 transition duration-700 group-hover:opacity-50"
+                className="h-full w-full object-cover opacity-40 transition duration-700 group-hover:opacity-50"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/30" />
             </div>
@@ -1605,7 +1607,7 @@ function PaneCard({
               onFailureChange(true);
             }
           }}
-          className="absolute inset-0 z-0 h-full w-full object-contain transition duration-500"
+          className="absolute inset-0 z-0 h-full w-full object-cover transition duration-500"
         />
         {failed && (
           <div className="absolute bottom-2 left-2 z-30 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
@@ -1657,7 +1659,7 @@ function SaleLounge({ onClose }: { onClose: () => void }) {
           entered ? "-translate-x-full" : "translate-x-0"
         }`}
       >
-        <img src={paneEvent} alt="Inside the gallery" className="h-full w-full object-contain" />
+        <img src={paneEvent} alt="Inside the gallery" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/20 to-black/70" />
         <div className="absolute bottom-10 left-6 right-6 text-stone-100 sm:bottom-16 sm:left-12">
           <p className="text-[11px] uppercase tracking-[0.3em] text-amber-300">
@@ -1793,7 +1795,7 @@ function RevealModal({
               const image = event.currentTarget;
               if (image.src !== artistDefault) image.src = artistDefault;
             }}
-            className="absolute inset-0 h-full w-full object-contain"
+            className="absolute inset-0 h-full w-full object-cover"
           />
         </div>
         <div className="p-5 sm:p-6">
@@ -1890,7 +1892,7 @@ function ArtworkCard({ artwork }: { artwork: ArtworkRow }) {
               const fallback = localImageForKey(artwork.id || artwork.title);
               if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
             }}
-            className="absolute inset-0 h-full w-full object-contain transition duration-500"
+            className="absolute inset-0 h-full w-full object-cover transition duration-500"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
