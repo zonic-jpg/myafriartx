@@ -89,7 +89,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Discover African art. Buy and sell from leading artists, bid in live art auctions, and stage any piece virtually on your wall before you commit.",
+          "Where the world meets African art. Works by established and rising African artists, live online auctions, and a way to see any piece on your own wall before you buy.",
       },
     ],
   }),
@@ -1113,13 +1113,17 @@ function Landing() {
         <div className="lg:flex lg:items-center lg:gap-7">
         <div className="max-w-2xl lg:shrink-0">
           <h1 className="font-display text-[26px] leading-[1.1] min-[380px]:text-[28px] sm:text-5xl sm:leading-[1.06] lg:text-4xl lg:leading-[1.12]">
-            <span className="block lg:whitespace-nowrap">Discover African art.</span>
-            <span className="block lg:whitespace-nowrap">Buy, sell, bid and stage</span>
-            <span className="block lg:whitespace-nowrap">your space virtually</span>
+            <span className="block lg:whitespace-nowrap">Where the world</span>
+            <span className="block lg:whitespace-nowrap">meets African art.</span>
           </h1>
-          <p className="mt-3 max-w-md text-sm text-muted-foreground sm:mt-4 sm:text-base lg:max-w-[24rem]">
-            A curated catalogue of paintings, pastels and sculptures. Buy, sell, or bid in live
-            auctions — and preview any piece on your wall first.
+          <p className="mt-3 max-w-md text-sm text-muted-foreground sm:mt-4 sm:text-base lg:max-w-[24rem]" data-hero-lead>
+            The global art market is worth US$59.6 billion, and it is turning to African talent.
+            MyAfriArt brings it together: works by established and rising artists, live online
+            auctions, and a way to see any piece on your own wall before you buy.
+          </p>
+          {/* The figure is 2025 global art sales from the Art Basel and UBS Global Art Market Report 2026. Update it when the next report is out. */}
+          <p className="mt-2 max-w-md text-[11px] text-muted-foreground/80 lg:max-w-[24rem]" data-hero-source>
+            Market size: 2025 sales, Art Basel and UBS Global Art Market Report 2026.
           </p>
         </div>
           {heroPane && (

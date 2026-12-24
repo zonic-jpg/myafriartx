@@ -20,7 +20,7 @@ test.describe("mobile landing layout", () => {
 
   test("lands at the top — hero visible, no auto-scroll past catalogue", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Discover African art/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /meets African art/i })).toBeVisible();
     await expect(page.getByText("This week on MyAfriArt")).toBeVisible();
     const scrollY = await page.evaluate(() => window.scrollY);
     expect(scrollY).toBeLessThan(80);
@@ -98,12 +98,12 @@ test.describe("primary navigation links", () => {
     await page.goto("/login");
     await page.getByRole("link", { name: /MyAfriArt/i }).first().click();
     await expect(page).toHaveURL(/\/(\?|$)/);
-    await expect(page.getByRole("heading", { name: /Discover African art/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /meets African art/i })).toBeVisible();
 
     await page.goto("/lounge");
     await page.getByRole("link", { name: /^Discover$/i }).first().click();
     await expect(page).toHaveURL(/\/(\?|$)/);
-    await expect(page.getByRole("heading", { name: /Discover African art/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /meets African art/i })).toBeVisible();
   });
 
   test("Sign in opens the login page", async ({ page }) => {
@@ -254,7 +254,7 @@ test.describe("primary navigation links", () => {
       await apply.click();
     }
     // At minimum the chip interaction must not 500 the page.
-    await expect(page.locator("body")).toContainText(/Discover African art|Artists|Artworks/i);
+    await expect(page.locator("body")).toContainText(/meets African art|Artists|Artworks/i);
   });
 });
 
