@@ -8,7 +8,13 @@ import { publicMessage } from "@/lib/public-message";
 import { AFRICA, REST_OF_WORLD, canonicalCountry } from "@/lib/countries";
 import { MEDIA } from "@/lib/mediums";
 import { fetchMyArtistProfile, saveMyArtistProfile, saveMyArtistPage, uploadMyPortrait, type ArtistProfile } from "@/lib/artist-account";
+import { InsightsReport } from "@/components/insights/InsightsReport";
+import { PlanCompare } from "@/components/insights/PlanCompare";
+import { artistReportConfig, artistPlanCompare } from "@/lib/artist-report";
 import { artistListBanks, artistCheckPayoutAccount, artistSavePayoutAccount } from "@/lib/subaccounts.functions";
+
+const ARTIST_REPORT = artistReportConfig();
+const ARTIST_PLANS = artistPlanCompare();
 
 export const Route = createFileRoute("/artist-account")({
   head: () => ({ meta: [{ title: "My artist profile — MyAfriArt" }] }),
@@ -157,6 +163,14 @@ function Inner({ seed }: { seed: { name: string; country: string } }) {
         </div>
       </form>
 
+      {profile?.linked ? (
+        <section className={card} data-artist-report>
+          <div className="rounded-lg bg-white p-2 text-black sm:p-3"><InsightsReport config={ARTIST_REPORT} /></div>
+        </section>
+      ) : null}
+      <section className={card} data-artist-plans>
+        <div className="rounded-lg bg-white p-2 text-black sm:p-3"><PlanCompare config={ARTIST_PLANS} /></div>
+      </section>
       {profile?.linked && profile.page ? <PublicPage key={`${profile.page.pending_status}-${profile.page.pending_at}`} profile={profile} onSaved={load} /> : null}
       {profile ? <Uploads profile={profile} /> : null}
       {profile ? <Payout profile={profile} onSaved={load} /> : null}
