@@ -102,7 +102,7 @@ function ChangePassword() {
     } finally { setBusy(false); }
   };
   return (
-    <form className={card} onSubmit={save} data-artist-password>
+    <form className={card} onSubmit={save} data-artist-password noValidate>
       <p className="font-medium">Change my password</p>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <div>

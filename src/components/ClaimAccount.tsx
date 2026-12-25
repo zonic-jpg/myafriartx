@@ -105,7 +105,7 @@ export function ClaimAccount({ token, page, onChanged, onAgreement }: { token: s
         </>
       )}
       {state === "new" && (
-        <form onSubmit={create} className="mt-2" data-account-form>
+        <form onSubmit={create} className="mt-2" data-account-form noValidate>
           <p className="text-sm leading-relaxed">Create the sign-in for your page. You choose the password, and you can change it at any time.</p>
           <label className="mt-4 block text-sm font-medium" htmlFor="ca-email">Email</label>
           <input id="ca-email" className={input} type="email" autoComplete="email" inputMode="email" maxLength={200} data-account-new-email value={email} onChange={(e) => setEmail(e.target.value)} />
