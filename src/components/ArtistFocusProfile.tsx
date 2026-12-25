@@ -7,7 +7,8 @@ import {
 } from "@/components/ProfileText";
 import { waShare } from "@/lib/wa-share";
 
-// The full profile page for an artist whose write-up has sections ("## " headings).
+// The profile page for every artist. A write-up with sections ("## " headings) fills every part;
+// an artist with a plain write-up, or none yet, gets the same frame filled from the details on record.
 // Conventions the write-up can use, all optional:
 //   "At a glance" + a list of "Label: value" lines  -> the fact tiles beside the portrait
 //   a section with three or more pictures           -> a gallery
@@ -188,24 +189,54 @@ export function ArtistFocusProfile({
   website,
   editorialNote,
   adminLine,
+  unclaimedNote,
 }: {
   artist: any;
   focusLabel: string | null;
   website: string | null;
   editorialNote: boolean;
   adminLine?: string | null;
+  /** Set (even to "") for a listing made from public information that the artist has not claimed. */
+  unclaimedNote?: string | null;
 }) {
-  const { intro, sections } = useMemo(() => splitSections(parseProfile(a.bio || "")), [a.bio]);
+  const { intro, sections } = useMemo(() => {
+    const parts = splitSections(parseProfile(a.bio || ""));
+    // A plain write-up: the opening stays beside the portrait and the rest becomes one section below.
+    const texts = parts.intro.filter((b) => b.kind === "text");
+    if (parts.sections.length === 0 && texts.length > 2) {
+      const first = String(a.name || "").trim().split(/\s+/)[0] || "the artist";
+      const lead: ProfileBlock[] = texts.slice(0, 2);
+      return {
+        intro: lead,
+        sections: [{ title: `About ${first}`, blocks: parts.intro.filter((b) => !lead.includes(b)) }],
+      };
+    }
+    return parts;
+  }, [a.bio, a.name]);
   const [portraitFailed, setPortraitFailed] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const galleryColumns = useGalleryColumns();
 
   const glance = sections.find((s) => s.title.toLowerCase() === "at a glance") ?? null;
-  const facts = (glance?.blocks ?? [])
+  const written = (glance?.blocks ?? [])
     .flatMap((b) => (b.kind === "list" ? b.items : []))
     .map((l) => LABELLED.exec(l))
     .filter((m): m is RegExpExecArray => !!m)
     .map((m) => ({ label: m[1], value: m[2] }));
+  // No "At a glance" in the write-up: the tiles come from the details on record, so every page has them.
+  const plain = (v: unknown) => {
+    const t = String(v ?? "").replace(/_/g, " ").trim();
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+  };
+  const onRecord = [
+    { label: "Medium", value: plain(a.primary_medium) },
+    { label: "Country", value: plain(a.country) },
+    { label: "Based in", value: plain(a.domicile_city) },
+    { label: "Era", value: plain(a.era) },
+    { label: "Studied at", value: plain(a.alma_mater) },
+    { label: "Born", value: a.date_of_birth ? String(new Date(a.date_of_birth).getFullYear()) : "" },
+  ].filter((f) => f.value && f.value !== "NaN");
+  const facts = written.length ? written : onRecord;
   const body = sections.filter((s) => s !== glance);
   const allPictures = useMemo(() => body.flatMap((s) => picturesOf(s.blocks)), [body]);
   const move = (step: number) =>
@@ -283,7 +314,8 @@ export function ArtistFocusProfile({
             ) : (
               <div
                 aria-label={a.name}
-                className="flex aspect-[4/5] w-full items-center justify-center bg-gradient-to-br from-purple-600 to-red-500 font-display text-6xl text-white md:aspect-auto md:h-full"
+                data-focus-initials
+                className="flex aspect-[4/3] w-full items-center justify-center bg-zinc-900 font-display text-6xl tracking-wide text-white md:aspect-auto md:h-full md:min-h-[360px]"
               >
                 {initials}
               </div>
@@ -321,6 +353,27 @@ export function ArtistFocusProfile({
                     {profileInline(b.text, `intro-${i}`)}
                   </p>
                 ) : null,
+              )}
+              {intro.length === 0 && unclaimedNote == null && (
+                <p data-focus-empty className="text-[15px] leading-relaxed text-muted-foreground">
+                  {a.name} is listed on MyAfriArt. The details on record are shown here, and works appear
+                  below as they are added.
+                </p>
+              )}
+              {unclaimedNote != null && (
+                <div data-focus-unclaimed className="border border-dashed border-border bg-muted/40 p-3 text-sm">
+                  <p className="font-medium">Unclaimed artist profile</p>
+                  <p className="mt-1 text-muted-foreground">
+                    MyAfriArt created this listing from public information so the artist can be found and
+                    invited. {a.name} has not claimed it and is not a MyAfriArt member. Only the details
+                    shown here are on record.
+                  </p>
+                  {unclaimedNote && (
+                    <p className="mt-2 text-muted-foreground">
+                      <span className="text-foreground">Curator note:</span> {unclaimedNote}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
             {facts.length > 0 && (

@@ -1379,7 +1379,7 @@ function Landing() {
                           ) : (
                             <span
                               aria-hidden="true"
-                              className="flex h-24 w-24 items-center justify-center rounded-none bg-gradient-to-br from-purple-600 to-red-500 font-display text-3xl text-white sm:h-28 sm:w-28"
+                              className="flex h-24 w-24 items-center justify-center rounded-none bg-zinc-900 font-display text-3xl text-white sm:h-28 sm:w-28"
                             >
                               {(entry.artist.name || "?")
                                 .trim()
