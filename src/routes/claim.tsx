@@ -2,13 +2,23 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { SiteNav } from "@/components/SiteNav";
 import {
-  CURRENCIES, LOADER_MEDIA, MAX_WORKS, claimOptOut, claimSubmit, claimView, mediumLabel, prepareImage, uploadIntake,
-  type ClaimItem, type ClaimView,
+  CURRENCIES, LOADER_MEDIA, MAX_WORKS, claimAccept, claimOptOut, claimPage, claimSubmit, claimView, mediumLabel, prepareImage, uploadIntake,
+  type ClaimItem, type ClaimPage as ClaimPageData, type ClaimView,
 } from "@/lib/artist-loader";
+import { ArtistFocusProfile } from "@/components/ArtistFocusProfile";
+import { ClaimAccount } from "@/components/ClaimAccount";
+
+// The link walks the artist through four steps, one tab each.
+type Tab = "profile" | "agreement" | "account" | "works";
+const TABS: Tab[] = ["profile", "agreement", "account", "works"];
+const TAB_WORDS: Record<Tab, string> = { profile: "Your profile", agreement: "Agreement", account: "Your account", works: "Add works" };
 
 export const Route = createFileRoute("/claim")({
   head: () => ({ meta: [{ title: "Your page — MyAfriArt" }, { name: "robots", content: "noindex" }] }),
-  validateSearch: (s: Record<string, unknown>): { t?: string } => ({ t: typeof s.t === "string" ? s.t : undefined }),
+  validateSearch: (s: Record<string, unknown>): { t?: string; tab?: Tab } => ({
+    t: typeof s.t === "string" ? s.t : undefined,
+    tab: TABS.includes(s.tab as Tab) ? (s.tab as Tab) : undefined,
+  }),
   component: ClaimPage,
 });
 
@@ -23,7 +33,9 @@ const input = "w-full min-w-0 rounded-md border border-border bg-background px-3
 const money = (i: ClaimItem) => (i.price ? `${i.currency} ${Number(i.price).toLocaleString()}` : "Price on request");
 
 function ClaimPage() {
-  const { t: token = "" } = Route.useSearch();
+  const { t: token = "", tab: wanted } = Route.useSearch();
+  const [page, setPage] = useState<ClaimPageData | null>(null);
+  const [tab, setTab] = useState<Tab>("works");
   const [state, setState] = useState<"loading" | "missing" | "form" | "sent" | "gone">("loading");
   const [claim, setClaim] = useState<ClaimView | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
@@ -37,11 +49,31 @@ function ClaimPage() {
   useEffect(() => {
     let alive = true;
     if (!/^[0-9a-f]{64}$/.test(token)) { setState("missing"); return; }
-    claimView(token)
-      .then((c) => { if (!alive) return; if (!c) setState("missing"); else if (c.status === "opted_out") { setClaim(c); setState("gone"); } else { setClaim(c); setState("form"); } })
+    Promise.all([claimView(token), claimPage(token).catch(() => null)])
+      .then(([c, p]) => {
+        if (!alive) return;
+        if (!c) return setState("missing");
+        setClaim(c); setPage(p);
+        if (c.status === "opted_out") return setState("gone");
+        // A page set up in advance opens on the profile; a bare invitation opens on the works form, as before.
+        setTab(p && wanted && (wanted !== "profile" || p.has_page) ? wanted : p?.has_page ? "profile" : "works");
+        setState("form");
+      })
       .catch(() => alive && setState("missing"));
     return () => { alive = false; };
-  }, [token]);
+  }, [token, wanted]);
+
+  const refreshPage = async () => { try { setPage(await claimPage(token)); } catch { /* the page stays as it was */ } };
+  const go = (t: Tab) => { setErr(""); setTab(t); try { window.scrollTo(0, 0); } catch { /* not essential */ } };
+  const accept = async () => {
+    setErr("");
+    if (agree.some((a) => !a)) return setErr("Please confirm the three statements to continue.");
+    if (name.trim().length < 2) return setErr("Please enter your name.");
+    setBusy("Saving…");
+    try { await claimAccept(token, name.trim()); await refreshPage(); go("account"); }
+    catch (e) { setErr((e as Error).message || "That did not go through. Please try again."); }
+    finally { setBusy(""); }
+  };
 
   const existing = (claim?.items ?? []).filter((i) => i.status !== "rejected");
   const rejected = (claim?.items ?? []).filter((i) => i.status === "rejected");
@@ -95,16 +127,74 @@ function ClaimPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteNav tone="plain" />
-      <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6" data-claim-state={state}>
+      <main className={`mx-auto px-4 py-8 sm:px-6 ${state === "form" && tab === "profile" && page?.profile ? "max-w-6xl" : "max-w-2xl"}`} data-claim-state={state}>
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">MyAfriArt · your page</p>
         {state === "loading" && <p className="mt-4 text-sm text-muted-foreground">Opening your page…</p>}
         {state === "missing" && (<><h1 className="mt-2 font-display text-3xl">This link is not active</h1><p className="mt-3 text-sm text-muted-foreground">Please use the link exactly as it was sent to you, or ask the person who sent it for a new one.</p></>)}
         {state === "gone" && (<><h1 className="mt-2 font-display text-3xl">Your page has been removed</h1><p className="mt-3 text-sm text-muted-foreground">{claim?.artist ? `${claim.artist} is no longer shown on MyAfriArt through this link, and we will not contact you again.` : "We will not contact you again."}</p></>)}
-        {state === "sent" && (<><h1 className="mt-2 font-display text-3xl">Thank you. Your works are with our team.</h1><p className="mt-3 text-sm leading-relaxed">A person on the MyAfriArt team checks every work before it is shown. Once that is done, {claim?.artist || "your page"} goes live. You can come back to this link at any time to add works or to remove your page.</p></>)}
+        {state === "sent" && (<><h1 className="mt-2 font-display text-3xl">Thank you. Your works are with our team.</h1><p className="mt-3 text-sm leading-relaxed">A person on the MyAfriArt team checks every work before it is shown. Once that is done, {claim?.artist || "your page"} goes live. You can come back to this link at any time to add works or to remove your page.</p><a href={`/claim?t=${token}&tab=account`} className="mt-4 inline-flex min-h-11 items-center justify-center bg-primary px-5 text-sm font-semibold text-primary-foreground" data-claim-to-account>Set up my sign-in</a></>)}
         {state === "form" && claim && (
           <>
             <h1 className="mt-2 font-display text-3xl" data-claim-artist>{claim.artist}</h1>
             <p className="text-sm text-muted-foreground">{[claim.represented_by ? `Represented by ${claim.represented_by}` : null, claim.city, claim.country].filter(Boolean).join(" · ")}</p>
+            {page && (
+              <nav className="mt-5 flex flex-wrap gap-2 border-b border-border pb-3" aria-label="Steps" data-claim-tabs>
+                {TABS.filter((t) => t !== "profile" || page.has_page).map((t, i) => (
+                  <button key={t} type="button" data-claim-tab={t} aria-current={tab === t ? "step" : undefined} onClick={() => go(t)}
+                    className={`min-h-10 border px-3 text-xs font-semibold uppercase tracking-wide ${tab === t ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"}`}>
+                    {i + 1}. {TAB_WORDS[t]}{t === "agreement" && page.consented ? " ✓" : ""}{t === "account" && page.mine ? " ✓" : ""}
+                  </button>
+                ))}
+              </nav>
+            )}
+
+            {tab === "profile" && page?.profile && (
+              <div className="mt-5" data-claim-panel="profile">
+                <p className="mb-4 border border-border bg-muted/40 px-3 py-2 text-sm" data-claim-profile-note>
+                  This is your page as collectors see it. {page.consented ? "You can change it from your account." : "If you are happy with it, the next step is the agreement."}
+                </p>
+                <ArtistFocusProfile artist={page.profile} focusLabel={null} website={null} editorialNote={false} />
+                <button type="button" className="mt-6 inline-flex min-h-11 items-center justify-center bg-primary px-5 text-sm font-semibold text-primary-foreground" data-claim-next onClick={() => go(page.consented ? "account" : "agreement")}>
+                  {page.consented ? "Go to my account" : "Read the agreement"}
+                </button>
+              </div>
+            )}
+
+            {tab === "agreement" && page && (
+              <section className="mt-5 border border-border p-4 sm:p-5" data-claim-panel="agreement">
+                <h2 className="font-display text-2xl">The agreement</h2>
+                <p className="mt-2 text-sm leading-relaxed">Three simple terms. Your page is free, and you can remove it at any time.</p>
+                {page.consented ? (
+                  <>
+                    <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm">{STATEMENTS.map((s) => <li key={s}>{s}</li>)}</ol>
+                    <p className="mt-4 bg-muted px-3 py-2 text-sm" data-agree-done>
+                      Accepted{page.consent_name ? ` by ${page.consent_name}` : ""}{page.consent_at ? ` on ${new Date(page.consent_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}` : ""}.
+                    </p>
+                    <button type="button" className="mt-4 inline-flex min-h-11 items-center justify-center bg-primary px-5 text-sm font-semibold text-primary-foreground" data-agree-next onClick={() => go("account")}>Go to my account</button>
+                  </>
+                ) : (
+                  <>
+                    <div className="mt-3 space-y-2">
+                      {STATEMENTS.map((s, i) => (
+                        <label key={s} className="flex items-start gap-2 text-sm">
+                          <input type="checkbox" className="mt-1 h-4 w-4" data-agree-tick={i + 1} checked={agree[i]} onChange={(e) => setAgree((a) => a.map((v, j) => (j === i ? e.target.checked : v)))} />
+                          <span>{s}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <input className={`${input} mt-4`} data-agree-name aria-label="Your name" placeholder="Your name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+                    {err ? <p className="mt-3 border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm" role="alert" data-agree-error>{err}</p> : null}
+                    <button type="button" className="mt-3 min-h-11 w-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto" data-agree-accept disabled={!!busy} onClick={accept}>{busy || "I accept"}</button>
+                  </>
+                )}
+              </section>
+            )}
+
+            {tab === "account" && page && (
+              <ClaimAccount token={token} page={page} onChanged={refreshPage} onAgreement={() => go("agreement")} />
+            )}
+
+            {tab === "works" && (<div data-claim-panel="works">
             <p className="mt-3 text-sm leading-relaxed">Show up to {MAX_WORKS} works on MyAfriArt. It is free. Add photos, give each work a title and a medium, confirm they are yours, and approve. Our team checks and loads everything for you. Leave the price blank and buyers see "Price on request".</p>
 
             {existing.length > 0 && (
@@ -179,6 +269,8 @@ function ClaimPage() {
               {err ? <p className="mt-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm" role="alert" data-claim-error>{err}</p> : null}
               <button type="button" className="mt-3 min-h-11 w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto" data-claim-submit disabled={!!busy} onClick={send}>{busy || "Approve and send to MyAfriArt"}</button>
             </section>
+
+            </div>)}
 
             <section className="mt-6 text-sm">
               {!confirmOut ? (

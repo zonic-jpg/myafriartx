@@ -39,6 +39,16 @@ export const claimView = (token: string) => rpc<ClaimView | null>("aclaim_view",
 export const claimSubmit = (token: string, name: string, items: unknown[], agree: boolean) =>
   rpc<{ ok: boolean; drafts: number }>("aclaim_submit", { p_token: token, p_name: name, p_items: items, p_agree: agree });
 export const claimOptOut = (token: string) => rpc<{ ok: boolean }>("aclaim_opt_out", { p_token: token });
+// The same link also opens the artist's own profile, the agreement, and their sign-in.
+export type ClaimPage = {
+  artist: string; represented_by: string | null; city: string | null; country: string | null; status: string;
+  consented: boolean; consent_name: string | null; consent_at: string | null;
+  has_page: boolean; account: boolean; mine: boolean; profile: Record<string, unknown> | null; works: number;
+};
+export const claimPage = (token: string) => rpc<ClaimPage | null>("aclaim_page", { p_token: token });
+export const claimAccept = (token: string, name: string) => rpc<{ ok: boolean }>("aclaim_accept", { p_token: token, p_name: name });
+export const claimJoin = (token: string) =>
+  rpc<{ ok: boolean; linked: boolean; waiting?: boolean; artist_code?: string | null }>("aclaim_link", { p_token: token });
 
 // The admin screen
 export const loaderOverview = () => rpc<LoaderOverview>("aloader_overview");
@@ -61,7 +71,7 @@ export const loaderSet = (s: { paused?: boolean; publishCap?: number; inviteCap?
 
 export const claimLink = (token: string) => `${SITE}/claim?t=${encodeURIComponent(token)}`;
 export const inviteText = (artist: string, link: string) =>
-  `Hello, this is MyAfriArt, where collectors discover African art and the artists behind it. We would like to show ${artist}. Your page is set up and waiting: add up to ${MAX_WORKS} works and approve. It takes a few minutes and costs nothing.\n${link}\nIf you would rather not hear from us, reply STOP.`;
+  `Hello, this is MyAfriArt, where collectors discover African art and the artists behind it. We would like to show ${artist}. Your page is set up and waiting: see it, accept three simple terms, and manage it yourself. You can add up to ${MAX_WORKS} works. It takes a few minutes and costs nothing.\n${link}\nIf you would rather not hear from us, reply STOP.`;
 export const isPhone = (contact: string | null | undefined) => !!contact && !/@/.test(contact) && contact.replace(/\D/g, "").length >= 10;
 export const isEmail = (contact: string | null | undefined) => !!contact && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim());
 export const waNumber = (contact: string | null | undefined) => { const d = String(contact || "").replace(/\D/g, ""); return d.startsWith("0") ? "234" + d.slice(1) : d; };

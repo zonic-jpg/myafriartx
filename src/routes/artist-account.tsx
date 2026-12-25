@@ -7,6 +7,7 @@ import { SiteNav } from "@/components/SiteNav";
 import { publicMessage } from "@/lib/public-message";
 import { AFRICA, REST_OF_WORLD, canonicalCountry } from "@/lib/countries";
 import { MEDIA } from "@/lib/mediums";
+import { claimJoin } from "@/lib/artist-loader";
 import { fetchMyArtistProfile, saveMyArtistProfile, saveMyArtistPage, uploadMyPortrait, type ArtistProfile } from "@/lib/artist-account";
 import { InsightsReport } from "@/components/insights/InsightsReport";
 import { PlanCompare } from "@/components/insights/PlanCompare";
@@ -38,14 +39,18 @@ const errText = (e: unknown, fallback: string) => publicMessage(e, fallback);
 
 function ArtistAccountPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
-  const [meta, setMeta] = useState<{ name: string; country: string }>({ name: "", country: "" });
+  const [meta, setMeta] = useState<{ name: string; country: string; claim: string }>({ name: "", country: "", claim: "" });
   useEffect(() => {
     let on = true;
     supabase.auth.getSession().then(({ data }) => {
       if (!on) return;
       setAuthed(!!data.session);
       const m = (data.session?.user?.user_metadata ?? {}) as Record<string, unknown>;
-      setMeta({ name: typeof m.artist_name === "string" ? m.artist_name : "", country: typeof m.artist_country === "string" ? m.artist_country : "" });
+      setMeta({
+        name: typeof m.artist_name === "string" ? m.artist_name : "",
+        country: typeof m.artist_country === "string" ? m.artist_country : "",
+        claim: typeof m.claim_token === "string" && /^[0-9a-f]{64}$/.test(m.claim_token) ? m.claim_token : "",
+      });
     });
     return () => {
       on = false;
@@ -76,7 +81,46 @@ function ArtistAccountPage() {
   );
 }
 
-function Inner({ seed }: { seed: { name: string; country: string } }) {
+function ChangePassword() {
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    if (a.length < 8) return setMsg({ ok: false, text: "Choose a password of at least 8 characters." });
+    if (a !== b) return setMsg({ ok: false, text: "The two passwords do not match." });
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: a });
+      if (error) throw error;
+      setA(""); setB("");
+      setMsg({ ok: true, text: "Your password is changed." });
+    } catch (x) {
+      setMsg({ ok: false, text: errText(x, "Your password could not be changed. Please try again.") });
+    } finally { setBusy(false); }
+  };
+  return (
+    <form className={card} onSubmit={save} data-artist-password>
+      <p className="font-medium">Change my password</p>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className={label} htmlFor="aa-pw">New password</label>
+          <input id="aa-pw" className={input} type="password" autoComplete="new-password" minLength={8} maxLength={72} data-pw-new value={a} onChange={(e) => setA(e.target.value)} />
+        </div>
+        <div>
+          <label className={label} htmlFor="aa-pw2">New password again</label>
+          <input id="aa-pw2" className={input} type="password" autoComplete="new-password" minLength={8} maxLength={72} data-pw-again value={b} onChange={(e) => setB(e.target.value)} />
+        </div>
+      </div>
+      {msg ? <p className={`mt-3 text-sm ${msg.ok ? "" : "text-destructive"}`} role={msg.ok ? "status" : "alert"} data-pw-msg>{msg.text}</p> : null}
+      <button type="submit" className={`${solid} mt-4`} disabled={busy || !a} data-pw-save>{busy ? "Saving…" : "Change password"}</button>
+    </form>
+  );
+}
+
+function Inner({ seed }: { seed: { name: string; country: string; claim: string } }) {
   const [profile, setProfile] = useState<ArtistProfile | null | undefined>(undefined);
   const [f, setF] = useState({ name: "", country: "", city: "", medium: "", website: "" });
   const [busy, setBusy] = useState(false);
@@ -84,7 +128,14 @@ function Inner({ seed }: { seed: { name: string; country: string } }) {
 
   const load = useCallback(async () => {
     try {
-      const p = await fetchMyArtistProfile();
+      let p = await fetchMyArtistProfile();
+      // A sign-in created from the artist's private link joins their page the first time they arrive here.
+      if (!p?.linked && seed.claim) {
+        try {
+          const r = await claimJoin(seed.claim);
+          if (r.linked) { p = await fetchMyArtistProfile(); toast.success("Your sign-in now manages your page."); }
+        } catch { /* the link may be closed or the page already has an owner: the account still works */ }
+      }
       setProfile(p);
       if (p) setF({ name: p.artist_name, country: canonicalCountry(p.country) ?? p.country ?? "", city: p.city ?? "", medium: p.medium ?? "", website: p.website ?? "" });
       else setF((cur) => ({ ...cur, name: cur.name || seed.name, country: cur.country || (canonicalCountry(seed.country) ?? "") }));
@@ -92,7 +143,7 @@ function Inner({ seed }: { seed: { name: string; country: string } }) {
       setProfile(null);
       setProblem("Your profile could not be loaded. Please refresh the page.");
     }
-  }, [seed.name, seed.country]);
+  }, [seed.name, seed.country, seed.claim]);
   useEffect(() => {
     (() => {
       void load();
@@ -168,12 +219,18 @@ function Inner({ seed }: { seed: { name: string; country: string } }) {
           <div className="rounded-lg bg-white p-2 text-black sm:p-3"><InsightsReport config={ARTIST_REPORT} /></div>
         </section>
       ) : null}
-      <section className={card} data-artist-plans>
+      <section className={card} data-artist-plans id="plans">
         <div className="rounded-lg bg-white p-2 text-black sm:p-3"><PlanCompare config={ARTIST_PLANS} /></div>
       </section>
       {profile?.linked && profile.page ? <PublicPage key={`${profile.page.pending_status}-${profile.page.pending_at}`} profile={profile} onSaved={load} /> : null}
       {profile ? <Uploads profile={profile} /> : null}
       {profile ? <Payout profile={profile} onSaved={load} /> : null}
+      <section className={card} data-artist-alerts>
+        <p className="font-medium">Events and opportunities</p>
+        <p className="mt-1 text-sm text-muted-foreground">Choose what you want to hear about: exhibitions, open calls, auctions and sales.</p>
+        <Link to="/notify" className={`${ghost} mt-4`} data-artist-alerts-go>Choose my alerts</Link>
+      </section>
+      <ChangePassword />
     </>
   );
 }

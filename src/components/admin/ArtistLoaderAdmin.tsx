@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import {
   CURRENCIES, LOADER_MEDIA, claimLink, isEmail, isPhone, loaderAddItems, loaderBulkInvite, loaderInvite, loaderOverview, loaderPublish,
   loaderRecordConsent, loaderRemove, loaderReview, loaderReviewAll, loaderSet, mailInvite, prepareImage, uploadIntake, waInvite,
@@ -126,11 +127,29 @@ function DraftCard({ d, run, busy }: { d: LoaderDraft; run: Run; busy: boolean }
 function Artists({ data, draftsBy, run, busy }: { data: LoaderOverview; draftsBy: Map<number, LoaderDraft[]>; run: Run; busy: boolean }) {
   const [f, setF] = useState({ artist: "", represented_by: "", country: "", city: "", contact: "", source: "", demo: false });
   const [bulk, setBulk] = useState("");
+  // A page already on the site (for example one we wrote up in advance) can be the page the link opens.
+  type PageHit = { id: string; name: string; country: string | null; domicile_city: string | null; short_code: string | null };
+  const [hits, setHits] = useState<PageHit[]>([]);
+  const [page, setPage] = useState<PageHit | null>(null);
+  useEffect(() => {
+    const q = f.artist.trim().replace(/[%_,()]/g, " ");
+    if (page || q.length < 3) { setHits([]); return; }
+    let on = true;
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await (supabase as any).from("artists").select("id,name,country,domicile_city,short_code").ilike("name", `%${q}%`).order("name").limit(5);
+        if (on) setHits((data ?? []) as PageHit[]);
+      } catch { if (on) setHits([]); }
+    }, 350);
+    return () => { on = false; clearTimeout(timer); };
+  }, [f.artist, page]);
+  const usePage = (h: PageHit) => { setPage(h); setHits([]); setF((cur) => ({ ...cur, artist: h.name, country: cur.country || h.country || "", city: cur.city || h.domicile_city || "" })); };
   const invite = () => run(async () => {
-    const r = await loaderInvite(f);
+    const r = await loaderInvite({ ...f, artist_id: page?.id ?? null });
     if (r.blocked) throw new Error("That contact asked not to be contacted, so no invitation was made.");
     if (r.duplicate) throw new Error("That contact already has an invitation. It is in the list below.");
     setF({ artist: "", represented_by: "", country: "", city: "", contact: "", source: "", demo: false });
+    setPage(null);
   }, "Invitation made. Send the link from the list below.");
   const bulkInvite = () => run(async () => {
     const rows = bulk.split(/\n+/).map((l) => l.split(",").map((x) => x.trim())).filter((p) => p[0] && p[0].length >= 2).map(([artist, country, city, contact]) => ({ artist, country, city, contact, source: "Pasted list" }));
@@ -151,6 +170,23 @@ function Artists({ data, draftsBy, run, busy }: { data: LoaderOverview; draftsBy
           <input className={input} aria-label="City" placeholder="City" maxLength={60} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
           <input className={input} aria-label="Where this lead came from" placeholder="Where this lead came from" maxLength={200} value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} />
         </div>
+        {page ? (
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-loader-page-picked>
+            <span className="border border-primary px-2 py-1 font-semibold">The link will open the page already on the site: {page.name}{page.short_code ? ` (${page.short_code})` : ""}</span>
+            <button type="button" className="underline" data-loader-page-clear onClick={() => setPage(null)}>Not this page</button>
+          </p>
+        ) : hits.length > 0 ? (
+          <div className="mt-2 text-xs" data-loader-page-hits>
+            <p className="text-muted-foreground">Already on the site. Tap one so the link opens that page:</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {hits.map((h) => (
+                <button key={h.id} type="button" className="border border-border px-2 py-1 hover:bg-muted" data-loader-page-pick onClick={() => usePage(h)}>
+                  {h.name}{h.country ? ` · ${h.country}` : ""}{h.short_code ? ` (${h.short_code})` : ""}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button type="button" className={btnPrimary} data-loader-invite-go disabled={busy || f.artist.trim().length < 2} onClick={invite}>Make the invitation link</button>
           <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={f.demo} onChange={(e) => setF({ ...f, demo: e.target.checked })} /> This is a test (never published)</label>
