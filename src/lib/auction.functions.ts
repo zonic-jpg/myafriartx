@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { bidderKey, paddleLabel } from "./bidder-key";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buyersPremium, type Lot, type LotStatus } from "@/lib/auction-engine";
@@ -28,18 +29,14 @@ type DbLot = {
   payment_id?: string | null;
 };
 
-async function leaderNames(ids: string[]): Promise<Map<string, string>> {
-  if (!ids.length) return new Map();
-  const { data } = await (await __get_admin())
-    .from("profiles")
-    .select("id, display_name")
-    .in("id", ids);
-  return new Map((data ?? []).map((p) => [p.id, p.display_name ?? "Bidder"]));
+/** The leading bidder's stand-in key for this lot, or null when nobody has bid. Never a name, never an account id. */
+async function leaderKey(row: { id: string; leading_bidder: string | null }): Promise<string | null> {
+  return row.leading_bidder ? bidderKey(row.id, row.leading_bidder) : null;
 }
 
 export function mapDbLot(
   row: DbLot,
-  leaderName: string | null,
+  leaderKeyValue: string | null,
 ): Lot & { reserveMet: boolean; paid: boolean; paymentDueAt: number | null } {
   const bidCount = Number(row.bid_count ?? 0);
   const currentBid = Number(row.current_bid ?? 0);
@@ -58,8 +55,8 @@ export function mapDbLot(
     reserve: 0,
     currentBid,
     bidCount,
-    leadingBidderId: row.leading_bidder,
-    leadingBidderName: leaderName,
+    leadingBidderId: leaderKeyValue,
+    leadingBidderName: leaderKeyValue ? paddleLabel(leaderKeyValue) : null,
     status: row.status as LotStatus,
     endsAt: new Date(row.ends_at).getTime(),
     reserveMet: bidCount > 0 && currentBid >= reserve,
@@ -83,16 +80,9 @@ export const listAuctionLots = createServerFn({ method: "GET" }).handler(async (
 
   if (error) throw new Error(error.message);
 
-  const leaderIds = Array.from(
-    new Set((data ?? []).map((r) => r.leading_bidder).filter(Boolean) as string[]),
-  );
-  const names = await leaderNames(leaderIds);
-
-  return {
-    lots: (data ?? []).map((r) =>
-      mapDbLot(r as DbLot, r.leading_bidder ? (names.get(r.leading_bidder) ?? "Bidder") : null),
-    ),
-  };
+  const rows = (data ?? []) as DbLot[];
+  const keys = await Promise.all(rows.map((r) => leaderKey(r)));
+  return { lots: rows.map((r, n) => mapDbLot(r, keys[n])) };
 });
 
 export const listLotBids = createServerFn({ method: "GET" })
@@ -107,21 +97,16 @@ export const listLotBids = createServerFn({ method: "GET" })
 
     if (error) throw new Error(error.message);
 
-    const bidderIds = Array.from(
-      new Set((rows ?? []).map((r) => r.bidder).filter(Boolean) as string[]),
-    );
-    const names = await leaderNames(bidderIds);
-
-    return (rows ?? [])
-      .filter((r) => r.lot_id && r.bidder)
-      .map((r) => ({
-        id: r.id,
-        lotId: r.lot_id as string,
-        bidderId: r.bidder as string,
-        bidderName: names.get(r.bidder as string) ?? "Bidder",
-        amount: Number(r.amount),
-        at: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
-      }));
+    const shown = (rows ?? []).filter((r) => r.lot_id && r.bidder);
+    const keys = await Promise.all(shown.map((r) => bidderKey(r.lot_id as string, r.bidder as string)));
+    return shown.map((r, n) => ({
+      id: r.id,
+      lotId: r.lot_id as string,
+      bidderId: keys[n],
+      bidderName: paddleLabel(keys[n]),
+      amount: Number(r.amount),
+      at: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
+    }));
   });
 
 export const placeAuctionBid = createServerFn({ method: "POST" })
@@ -139,18 +124,9 @@ export const placeAuctionBid = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
 
     const row = lot as DbLot;
-    let leaderName: string | null = null;
-    if (row.leading_bidder) {
-      const { data: prof } = await (await __get_admin())
-        .from("profiles")
-        .select("display_name")
-        .eq("id", row.leading_bidder)
-        .maybeSingle();
-      leaderName = prof?.display_name ?? "You";
-    }
 
     return {
-      lot: mapDbLot(row, leaderName),
+      lot: mapDbLot(row, await leaderKey(row)),
       extended:
         new Date(row.ends_at).getTime() - Date.now() <= 120_000 &&
         row.leading_bidder === context.userId,

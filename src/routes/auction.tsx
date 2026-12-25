@@ -1,4 +1,5 @@
 import { EnlargeableImage } from "@/components/EnlargeableImage";
+import { bidderKey } from "@/lib/bidder-key";
 import { ServiceGate } from "@/components/ServiceGate";
 import { SiteNav } from "@/components/SiteNav";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -36,8 +37,9 @@ export const Route = createFileRoute("/auction")({
 type LotRow = Lot & { reserveMet?: boolean; paid?: boolean; paymentDueAt?: number | null };
 
 /** A lot this member won and has not paid for yet. */
-const owesPayment = (l: LotRow, userId: string | null) =>
-  !!userId && l.status === "sold" && l.leadingBidderId === userId && !l.paid;
+// myKey: this bidder's own stand-in key for the lot (bidders are never shown by name or account).
+const owesPayment = (l: LotRow, myKey: string | null | undefined) =>
+  !!myKey && l.status === "sold" && l.leadingBidderId === myKey && !l.paid;
 
 function AuctionFloor() {
   const fetchLots = useServerFn(listAuctionLots);
@@ -71,7 +73,16 @@ function AuctionFloor() {
 
   const lots: LotRow[] = data?.lots ?? [];
   const open = lots.find((l) => l.id === openId) ?? null;
-  const toPay = lots.filter((l) => owesPayment(l, userId));
+  const [myKeys, setMyKeys] = useState<Record<string, string>>({});
+  const lotIds = lots.map((l) => l.id).join(",");
+  useEffect(() => {
+    let live = true;
+    if (!userId || !lotIds) { setMyKeys({}); return; }
+    const ids = lotIds.split(",");
+    Promise.all(ids.map((id) => bidderKey(id, userId))).then((keys) => { if (live) setMyKeys(Object.fromEntries(ids.map((id, n) => [id, keys[n]]))); }).catch(() => { if (live) setMyKeys({}); });
+    return () => { live = false; };
+  }, [userId, lotIds]);
+  const toPay = lots.filter((l) => owesPayment(l, myKeys[l.id]));
 
   return (
     <div className="auc">
@@ -142,7 +153,7 @@ function AuctionFloor() {
                     ? "● Live"
                     : l.status === "passed"
                       ? "No sale"
-                      : owesPayment(l, userId)
+                      : owesPayment(l, myKeys[l.id])
                         ? "You won · pay now"
                         : l.status}
                 </span>
@@ -221,7 +232,14 @@ function LotDetail({
   }, []);
   useEffect(() => setAmount(minNextBid(lot)), [lot.currentBid, lot.bidCount, lot.id]);
 
-  const leading = userId && lot.leadingBidderId === userId;
+  const [myKey, setMyKey] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!userId) { setMyKey(null); return; }
+    bidderKey(lot.id, userId).then((k) => { if (live) setMyKey(k); }).catch(() => { if (live) setMyKey(null); });
+    return () => { live = false; };
+  }, [userId, lot.id]);
+  const leading = !!myKey && lot.leadingBidderId === myKey;
   const met = reserveMet(lot);
   const prem = buyersPremium(lot.currentBid || lot.startingBid);
   const closed = lot.status === "sold" || lot.status === "passed" || Date.now() >= lot.endsAt;
@@ -414,7 +432,7 @@ function LotDetail({
               <div className="ld-history-t">Bid history</div>
               {bids.map((b) => (
                 <div className="ld-hist-row" key={b.id}>
-                  <span>{b.bidderName}</span>
+                  <span data-bidder>{myKey && b.bidderId === myKey ? "You" : b.bidderName}</span>
                   <span>{money(b.amount)}</span>
                 </div>
               ))}
