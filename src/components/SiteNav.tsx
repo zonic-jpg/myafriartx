@@ -161,13 +161,24 @@ export function NavDrawer({
               Sign out
             </button>
           ) : (
-            <Link
-              to="/login"
-              onClick={onClose}
-              className="block w-full rounded bg-white px-4 py-2.5 text-center text-sm font-medium text-zinc-900"
-            >
-              Sign in
-            </Link>
+            <div className="space-y-2">
+              <Link
+                to="/login"
+                search={{ mode: "signup" } as never}
+                onClick={onClose}
+                data-menu-signup
+                className="block w-full rounded bg-white px-4 py-2.5 text-center text-sm font-medium text-zinc-900"
+              >
+                Sign up
+              </Link>
+              <Link
+                to="/login"
+                onClick={onClose}
+                className="block w-full rounded border border-white/25 px-4 py-2.5 text-center text-sm font-medium text-zinc-100 hover:bg-white/10"
+              >
+                Sign in
+              </Link>
+            </div>
           )}
         </div>
         {children}

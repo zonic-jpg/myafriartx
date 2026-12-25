@@ -963,9 +963,18 @@ function Landing() {
               <button
                 type="button"
                 onClick={() => setFiltersOpen(true)}
+                data-top-search
                 className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-purple-600 to-red-500 px-4 py-2 text-sm font-medium text-white md:hidden"
               >
-                <span aria-hidden>⌕</span> Search &amp; filters
+                <span aria-hidden>⌕</span> Search
+              </button>
+              <button
+                type="button"
+                data-top-explore
+                onClick={() => document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="inline-flex items-center rounded-full border border-black/20 bg-white px-4 py-2 text-sm font-medium text-black lg:hidden"
+              >
+                Explore
               </button>
               <Link
                 to="/"
@@ -1023,7 +1032,7 @@ function Landing() {
                   <Link
                     to="/login"
                     search={{ mode: "signup" }}
-                    className="inline-flex rounded-full bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-black/85 sm:px-4 sm:text-sm"
+                    className="hidden rounded-full bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-black/85 sm:inline-flex sm:px-4 sm:text-sm"
                   >
                     Sign up
                   </Link>
@@ -1108,15 +1117,40 @@ function Landing() {
       </div>
 
       <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 sm:px-6 sm:pt-6">
+        <div className="flex flex-col">
+        <div className="order-2 mt-6 lg:order-1 lg:mt-0" data-home-banner>
         <PortraitMastersBanner />
+        </div>
         {/* On wide screens the Artist in focus card sits opposite the heading; on smaller screens it stays first in the row below. */}
-        <div className="lg:flex lg:items-center lg:gap-7">
+        <div className="order-1 lg:order-2 lg:flex lg:items-center lg:gap-7" data-home-hero>
         <div className="max-w-2xl lg:shrink-0">
           <h1 className="font-display text-[26px] leading-[1.1] min-[380px]:text-[28px] sm:text-5xl sm:leading-[1.06] lg:text-4xl lg:leading-[1.12]">
             <span className="block lg:whitespace-nowrap">African art.</span>
             <span className="block lg:whitespace-nowrap">Global opportunity.</span>
             <span className="block lg:whitespace-nowrap">One place.</span>
           </h1>
+          {heroPane && (
+            <button
+              type="button"
+              onClick={() => setOpenId(heroPane.id)}
+              data-hero-mobile-image
+              aria-label={`${heroPane.kicker}: ${heroPane.title}`}
+              className="relative -mx-4 mt-4 block aspect-[5/4] w-[calc(100%+2rem)] overflow-hidden bg-muted text-left sm:mx-0 sm:w-full sm:rounded-xl sm:aspect-[16/10] lg:hidden"
+            >
+              <img
+                src={bustImageUrl(paneImageFor(heroPane), PANE_ASSET_VERSION)}
+                alt={heroPane.title}
+                loading="eager"
+                decoding="async"
+                onError={(e) => { if (e.currentTarget.src !== artistDefault) e.currentTarget.src = artistDefault; }}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-3 pt-12 text-white">
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-white/85">{heroPane.kicker}</span>
+                <span className="block font-display text-xl leading-tight">{heroPane.title}</span>
+              </span>
+            </button>
+          )}
           <p className="mt-3 max-w-md text-sm text-foreground/80 sm:mt-4 sm:text-base lg:max-w-[24rem]" data-hero-lead>
             MyAfriArt connects Africa&rsquo;s established and rising artists to a US$59.6 billion
             art market, and gives collectors a trusted way in.
@@ -1158,6 +1192,7 @@ function Landing() {
               )}
             </div>
           )}
+        </div>
         </div>
 
         {/* Scrolling panes */}
@@ -1201,7 +1236,7 @@ function Landing() {
               <PaneCard
                 key={p.id}
                 pane={p}
-                className={heroPane && p.id === heroPane.id ? "lg:hidden" : heroPane && heroPiece && p.id === heroPiece.id ? "xl:hidden" : undefined}
+                className={heroPane && p.id === heroPane.id ? "hidden" : heroPane && heroPiece && p.id === heroPiece.id ? "xl:hidden" : undefined}
                 retryNonce={paneRetryNonce}
                 onFailureChange={registerPaneFailure}
                 onOpen={() => {
