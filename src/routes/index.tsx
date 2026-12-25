@@ -89,7 +89,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Where the world meets African art. Works by established and rising African artists, live online auctions, and a way to see any piece on your own wall before you buy.",
+          "African art, global opportunity, one place. Artists show, sell and auction to buyers worldwide. Collectors discover, stage any piece on their own wall, bid live and buy securely.",
       },
     ],
   }),
@@ -1113,14 +1113,18 @@ function Landing() {
         <div className="lg:flex lg:items-center lg:gap-7">
         <div className="max-w-2xl lg:shrink-0">
           <h1 className="font-display text-[26px] leading-[1.1] min-[380px]:text-[28px] sm:text-5xl sm:leading-[1.06] lg:text-4xl lg:leading-[1.12]">
-            <span className="block lg:whitespace-nowrap">Where the world</span>
-            <span className="block lg:whitespace-nowrap">meets African art.</span>
+            <span className="block lg:whitespace-nowrap">African art.</span>
+            <span className="block lg:whitespace-nowrap">Global opportunity.</span>
+            <span className="block lg:whitespace-nowrap">One place.</span>
           </h1>
-          <p className="mt-3 max-w-md text-sm text-muted-foreground sm:mt-4 sm:text-base lg:max-w-[24rem]" data-hero-lead>
-            The global art market is worth US$59.6 billion, and it is turning to African talent.
-            MyAfriArt brings it together: works by established and rising artists, live online
-            auctions, and a way to see any piece on your own wall before you buy.
+          <p className="mt-3 max-w-md text-sm text-foreground/80 sm:mt-4 sm:text-base lg:max-w-[24rem]" data-hero-lead>
+            MyAfriArt connects Africa&rsquo;s established and rising artists to a US$59.6 billion
+            art market, and gives collectors a trusted way in.
           </p>
+          <ul className="mt-3 max-w-md space-y-1.5 text-sm text-muted-foreground lg:max-w-[24rem]" data-hero-points>
+            <li><b className="font-semibold text-foreground">Artists:</b> show your work, sell it, auction it, and be found by buyers worldwide.</li>
+            <li><b className="font-semibold text-foreground">Collectors:</b> discover, stage any piece on your own wall, bid live, and buy securely with a certificate of authenticity.</li>
+          </ul>
           {/* The figure is 2025 global art sales from the Art Basel and UBS Global Art Market Report 2026. Update it when the next report is out. */}
           <p className="mt-2 max-w-md text-[11px] text-muted-foreground/80 lg:max-w-[24rem]" data-hero-source>
             Market size: 2025 sales, Art Basel and UBS Global Art Market Report 2026.
