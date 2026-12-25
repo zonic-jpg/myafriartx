@@ -17,7 +17,7 @@ export function PendingApproval({ rejected = false, email }: { rejected?: boolea
         {rejected ? (
           <ShieldX className="mx-auto h-10 w-10 text-destructive" aria-hidden />
         ) : (
-          <Clock className="mx-auto h-10 w-10 text-amber-500" aria-hidden />
+          <Clock className="mx-auto h-10 w-10 text-zinc-500" aria-hidden />
         )}
         <h1 className="font-display text-2xl">{rejected ? "Access not granted" : "Waiting for approval"}</h1>
         <p className="text-sm text-muted-foreground">

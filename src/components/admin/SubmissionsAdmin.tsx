@@ -102,7 +102,7 @@ export function SubmissionsAdmin() {
             key={f.id}
             type="button"
             onClick={() => setFilter(f.id)}
-            className={`rounded-full border px-3 py-1 text-xs ${
+            className={`rounded-none border px-3 py-1 text-xs ${
               filter === f.id
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border hover:bg-accent"
@@ -114,7 +114,7 @@ export function SubmissionsAdmin() {
       </div>
 
       {notice && (
-        <p className="mt-4 rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <p className="mt-4 rounded-md border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs text-zinc-900">
           {notice}
         </p>
       )}

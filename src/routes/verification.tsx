@@ -103,8 +103,8 @@ function VerificationPage() {
       )}
 
       {status === "pending" && (
-        <div className="mt-8 rounded-lg border border-amber-500/30 bg-amber-500/5 p-5">
-          <p className="font-medium text-amber-700">Under review</p>
+        <div className="mt-8 rounded-lg border border-zinc-300 bg-zinc-500/5 p-5">
+          <p className="font-medium text-zinc-700">Under review</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Submitted{" "}
             {details?.submitted_at ? new Date(details.submitted_at).toLocaleString() : "recently"}.

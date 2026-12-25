@@ -200,7 +200,7 @@ export function AiChatPanel({
               <button
                 type="button"
                 onClick={loadNewSponsored}
-                className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:border-foreground hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-none border border-border px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:border-foreground hover:text-foreground"
               >
                 <RefreshCw className="h-3 w-3" />
                 Load sponsored
@@ -294,7 +294,7 @@ export function AiChatPanel({
               <button
                 type="button"
                 onClick={() => void regenerate()}
-                className="flex-none rounded-full border border-destructive/50 px-2.5 py-0.5 font-medium hover:bg-destructive/10"
+                className="flex-none rounded-none border border-destructive/50 px-2.5 py-0.5 font-medium hover:bg-destructive/10"
               >
                 Retry
               </button>
@@ -304,7 +304,7 @@ export function AiChatPanel({
 
         {/* Composer */}
         <form onSubmit={onSubmit} className="border-t border-border px-5 py-3">
-          <div className="flex items-center gap-2 rounded-full border border-border bg-background px-4 py-2 focus-within:border-foreground/60">
+          <div className="flex items-center gap-2 rounded-none border border-border bg-background px-4 py-2 focus-within:border-foreground/60">
             <input
               ref={inputRef}
               value={input}
@@ -316,7 +316,7 @@ export function AiChatPanel({
               type="submit"
               disabled={!input.trim() || isLoading}
               aria-label="Send"
-              className="rounded-full bg-primary p-1.5 text-primary-foreground transition disabled:opacity-40"
+              className="rounded-none bg-primary p-1.5 text-primary-foreground transition disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
             </button>

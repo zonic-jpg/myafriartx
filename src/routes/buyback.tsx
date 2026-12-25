@@ -83,7 +83,7 @@ function BuybackPage() {
         </section>
 
         {kyc && kyc !== "verified" && (
-          <div className="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+          <div className="mt-6 rounded-xl border border-zinc-300 bg-zinc-500/10 p-4 text-sm">
             Identity verification is required to list or buy a work.{" "}
             <Link to="/verification" className="font-medium underline">Verify now</Link>
           </div>
@@ -221,7 +221,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="rounded-2xl border border-border p-5">
       <h2 className="flex items-center gap-3 text-base font-semibold">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-xs text-primary-foreground">{n}</span>
+        <span className="grid h-7 w-7 place-items-center rounded-none bg-primary text-xs text-primary-foreground">{n}</span>
         {title}
       </h2>
       <div className="mt-4 space-y-4">{children}</div>
@@ -416,7 +416,7 @@ function MyDeals() {
                 <h3 className="font-medium">{r.title} <span className="text-xs text-muted-foreground">· {r.short_code}</span></h3>
                 <p className="text-sm text-muted-foreground">{seller ? "You are selling" : "You are buying"} · {ngn(r.price_ngn)}{r.buyback_price_ngn ? ` · buyback ${ngn(r.buyback_price_ngn)} in ${r.buyback_days} days` : ""}</p>
               </div>
-              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{STATUS_LABEL[r.status] ?? r.status}</span>
+              <span className="rounded-none bg-muted px-3 py-1 text-xs font-medium">{STATUS_LABEL[r.status] ?? r.status}</span>
             </div>
 
             <div className="mt-3 space-y-3 text-sm">

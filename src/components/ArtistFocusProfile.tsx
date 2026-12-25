@@ -63,7 +63,7 @@ function intoColumns(pictures: ProfilePicture[], count: number): ProfilePicture[
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <div>
-      <span className="block h-1 w-10 rounded-full bg-primary" />
+      <span className="block h-1 w-10 rounded-none bg-primary" />
       <h2 className="mt-3 font-display text-2xl leading-tight sm:text-[28px]">{children}</h2>
     </div>
   );
@@ -145,7 +145,7 @@ function Lightbox({
   if (!p) return null;
   const many = pictures.length > 1;
   const round =
-    "flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-xl text-white backdrop-blur transition hover:bg-white/25";
+    "flex h-11 w-11 items-center justify-center rounded-none bg-white/15 text-xl text-white backdrop-blur transition hover:bg-white/25";
   return (
     <div
       role="dialog"
@@ -269,7 +269,7 @@ export function ArtistFocusProfile({
     <div className="space-y-10 sm:space-y-12" data-focus-profile>
       <header
         data-focus-hero
-        className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
+        className="overflow-hidden rounded-none border border-border bg-card shadow-sm"
       >
         <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div className="bg-muted">
@@ -296,7 +296,7 @@ export function ArtistFocusProfile({
             {focusLabel && (
               <p
                 data-artist-focus
-                className="w-fit rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"
+                className="w-fit rounded-none border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"
               >
                 {focusLabel}
               </p>
@@ -342,7 +342,7 @@ export function ArtistFocusProfile({
                   href={waShare(`${a.name} on MyAfriArt: https://myafriart.com/artist/${a.short_code}`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                  className="rounded-none bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
                 >
                   Share on WhatsApp
                 </a>
@@ -352,7 +352,7 @@ export function ArtistFocusProfile({
                   href={website}
                   target="_blank"
                   rel="noreferrer noopener nofollow ugc"
-                  className="rounded-full border border-border px-4 py-2 text-sm font-medium transition hover:bg-accent"
+                  className="rounded-none border border-border px-4 py-2 text-sm font-medium transition hover:bg-accent"
                 >
                   Visit the artist's website
                 </a>
@@ -415,7 +415,7 @@ export function ArtistFocusProfile({
             <section
               key={gi}
               data-focus-section="statement"
-              className="rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-primary/5 px-5 py-8 text-center sm:px-10 sm:py-12"
+              className="rounded-none border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-primary/5 px-5 py-8 text-center sm:px-10 sm:py-12"
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
                 {first.title}

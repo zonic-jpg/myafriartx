@@ -67,7 +67,7 @@ function InboxPage() {
                     </div>
                   </div>
                   {!r.viewed_at && (
-                    <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+                    <span className="rounded-none bg-primary px-2 py-0.5 text-xs text-primary-foreground">
                       new
                     </span>
                   )}

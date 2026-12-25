@@ -202,7 +202,7 @@ function NotifyInner() {
                   type="button"
                   data-notify-category={m}
                   onClick={() => toggle(categories, setCategories, m)}
-                  className={`rounded-full border px-3 py-1 text-xs ${categories.includes(m) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+                  className={`rounded-none border px-3 py-1 text-xs ${categories.includes(m) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
                 >
                   {mLabel}
                 </button>
@@ -231,7 +231,7 @@ function NotifyInner() {
                   key={g}
                   type="button"
                   onClick={() => toggle(genders, setGenders, g)}
-                  className={`rounded-full border px-3 py-1 text-xs capitalize ${genders.includes(g) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+                  className={`rounded-none border px-3 py-1 text-xs capitalize ${genders.includes(g) ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
                 >
                   {g}
                 </button>

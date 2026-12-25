@@ -88,7 +88,7 @@ function MultiChip({
         >
           <span>{label}</span>
           {count > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-[10px] font-medium text-primary-foreground">
+            <span className="rounded-none bg-primary px-1.5 text-[10px] font-medium text-primary-foreground">
               {count}
             </span>
           )}

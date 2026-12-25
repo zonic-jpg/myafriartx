@@ -103,7 +103,7 @@ function SponsorMark({ sp, role, name }: { sp: Sponsor; role: string; name: stri
 function PreviewNote({ season }: { season: PmPublicSeason }) {
   if (!season.preview) return null;
   return (
-    <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900" data-pm-preview role="status">
+    <div className="border-b border-zinc-300 bg-zinc-50 px-4 py-2 text-center text-sm text-zinc-900" data-pm-preview role="status">
       Draft preview. Only admins can see this page. Any entry made now is a test entry and is cleared when the season is published.
     </div>
   );
@@ -158,7 +158,7 @@ function Landing({ season, onEnter, onJudge, onHeat }: { season: PmPublicSeason;
               const on = x.id === season.id;
               return (
                 <Link key={x.id} to="/portraitmasters" search={{ c: x.slug }} aria-current={on ? "page" : undefined} data-pm-chooser-item={x.slug}
-                  className={`inline-flex min-h-10 items-center rounded-full border px-4 py-1.5 font-medium ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}>
+                  className={`inline-flex min-h-10 items-center rounded-none border px-4 py-1.5 font-medium ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}>
                   {x.name}{twin ? ` (${x.tagline || x.slug})` : ""}
                 </Link>
               );
@@ -488,7 +488,7 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
       <div className="mt-3 flex flex-wrap gap-1" data-pm-judge-jump>
         {items.map((x, i) => (
           <button key={x.entry_id} type="button" aria-label={`Entry ${x.entry_no}`} aria-current={i === at} onClick={() => setAt(i)}
-            className={`min-h-9 min-w-9 rounded border px-2 text-xs ${i === at ? "border-primary bg-primary text-primary-foreground" : x.conflict ? "border-amber-400 bg-amber-50" : x.scores ? "border-emerald-400 bg-emerald-50" : "border-border"}`}>{x.entry_no}</button>
+            className={`min-h-9 min-w-9 rounded border px-2 text-xs ${i === at ? "border-primary bg-primary text-primary-foreground" : x.conflict ? "border-zinc-300 bg-zinc-50" : x.scores ? "border-emerald-400 bg-emerald-50" : "border-border"}`}>{x.entry_no}</button>
         ))}
       </div>
 
@@ -507,7 +507,7 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
         ) : null}
         {cur.statement ? <p className="whitespace-pre-wrap rounded-md border border-border bg-card p-3 text-sm">{cur.statement}</p> : null}
 
-        {cur.mine ? <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-pm-judge-own>This is your own entry. Mark it as a conflict; the other judges score it.</p> : (
+        {cur.mine ? <p className="rounded-md border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm text-zinc-900" data-pm-judge-own>This is your own entry. Mark it as a conflict; the other judges score it.</p> : (
           <div className="space-y-4" data-pm-judge-criteria>
             {panel.criteria.map((c, i) => {
               const key = c.key ?? `c${i + 1}`;
@@ -884,7 +884,7 @@ function EntryForm({ season, onBack, onChanged }: { season: PmPublicSeason; onBa
       <main className="mx-auto max-w-2xl space-y-8 px-4 pb-20 pt-6 sm:px-6" data-pm-form>
         {note ? <p className="rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status" data-pm-note>{note}</p> : null}
         {!season.email_confirmed ? (
-          <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-pm-confirm-email>
+          <p className="rounded-md border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-900" data-pm-confirm-email>
             Your email address is not confirmed yet. You can fill in and save your entry now, and send it once you have used the link in the email we sent when you signed up.
           </p>
         ) : null}

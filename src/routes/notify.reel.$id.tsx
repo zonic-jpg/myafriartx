@@ -149,14 +149,14 @@ function ReelPage() {
 
         <button
           onClick={() => setIdx((i) => Math.max(0, i - 1))}
-          className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-xl hover:bg-white/20 disabled:opacity-30"
+          className="absolute left-3 top-1/2 -translate-y-1/2 rounded-none bg-white/10 px-3 py-2 text-xl hover:bg-white/20 disabled:opacity-30"
           disabled={idx === 0}
         >
           ‹
         </button>
         <button
           onClick={() => setIdx((i) => Math.min(total - 1, i + 1))}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-xl hover:bg-white/20 disabled:opacity-30"
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-none bg-white/10 px-3 py-2 text-xl hover:bg-white/20 disabled:opacity-30"
           disabled={idx >= total - 1}
         >
           ›

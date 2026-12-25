@@ -286,7 +286,7 @@ function SubmitPage() {
           {STEPS.map((name, i) => (
             <li key={name} className="flex flex-1 items-center gap-2">
               <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-xs font-semibold ${
                   i < step
                     ? "bg-primary text-primary-foreground"
                     : i === step
@@ -335,7 +335,7 @@ function SubmitPage() {
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     {draft.palette.map((c, i) => (
                       <div key={`${c}-${i}`} className="relative">
-                        <label className="block h-11 w-11 cursor-pointer overflow-hidden rounded-full border border-border shadow-sm" style={{ background: c }} title={c}>
+                        <label className="block h-11 w-11 cursor-pointer overflow-hidden rounded-none border border-border shadow-sm" style={{ background: c }} title={c}>
                           <input
                             type="color"
                             value={c}
@@ -348,7 +348,7 @@ function SubmitPage() {
                           type="button"
                           aria-label={`Remove ${c}`}
                           onClick={() => set({ palette: draft.palette.filter((_, j) => j !== i) })}
-                          className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[11px] leading-none text-background"
+                          className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-none bg-foreground text-[11px] leading-none text-background"
                         >
                           ×
                         </button>
@@ -358,7 +358,7 @@ function SubmitPage() {
                       <button
                         type="button"
                         onClick={() => set({ palette: [...draft.palette, "#c8a24a"] })}
-                        className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-border text-lg text-muted-foreground"
+                        className="flex h-11 w-11 items-center justify-center rounded-none border border-dashed border-border text-lg text-muted-foreground"
                         aria-label="Add a colour"
                       >
                         +

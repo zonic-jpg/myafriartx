@@ -130,7 +130,7 @@ function ClaimPage() {
             )}
 
             <section className="mt-6 rounded-lg border border-border p-4">
-              <h2 className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">1</span>Add photos of your work</h2>
+              <h2 className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-none bg-primary text-xs text-primary-foreground">1</span>Add photos of your work</h2>
               <div className="mt-3 space-y-4">
                 {picks.map((p, idx) => (
                   <div key={p.key} className="flex flex-col gap-3 rounded-md border border-border p-3 sm:flex-row" data-claim-pick={idx + 1}>
@@ -162,7 +162,7 @@ function ClaimPage() {
             </section>
 
             <section className="mt-4 rounded-lg border border-border p-4">
-              <h2 className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">2</span>Confirm</h2>
+              <h2 className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-none bg-primary text-xs text-primary-foreground">2</span>Confirm</h2>
               <div className="mt-3 space-y-2">
                 {STATEMENTS.map((s, i) => (
                   <label key={i} className="flex items-start gap-2 text-sm">
@@ -174,7 +174,7 @@ function ClaimPage() {
             </section>
 
             <section className="mt-4 rounded-lg border border-border p-4">
-              <h2 className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">3</span>Approve</h2>
+              <h2 className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-none bg-primary text-xs text-primary-foreground">3</span>Approve</h2>
               <input className={`${input} mt-3`} data-claim-name aria-label="Your name" placeholder="Your name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
               {err ? <p className="mt-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm" role="alert" data-claim-error>{err}</p> : null}
               <button type="button" className="mt-3 min-h-11 w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto" data-claim-submit disabled={!!busy} onClick={send}>{busy || "Approve and send to MyAfriArt"}</button>

@@ -96,7 +96,7 @@ function HeatCard({ h, season, now, votingOn, seasonStreaming, reload }: { h: Pm
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-display text-lg">Heat {h.heat_no}</h4>
         <span className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full border border-border px-3 py-1 text-xs" data-pm-room-state>{h.status === "draft" ? "Not announced" : h.status === "announced" ? "Sitter announced" : PHASE[phase]}</span>
+          <span className="rounded-none border border-border px-3 py-1 text-xs" data-pm-room-state>{h.status === "draft" ? "Not announced" : h.status === "announced" ? "Sitter announced" : PHASE[phase]}</span>
           {phase === "live" ? <b className="tabular-nums" data-pm-room-clock>{clockText(left)} left</b> : null}
           {h.status !== "draft" ? <a className="underline" href={`/portraitmasters?heat=${h.heat_no}`} target="_blank" rel="noreferrer">Open the heat page</a> : null}
         </span>
@@ -196,7 +196,7 @@ function HeatCard({ h, season, now, votingOn, seasonStreaming, reload }: { h: Pm
             </select>
           </label>
           {tieDecides ? (
-            <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-pm-room-tie>
+            <div className="space-y-2 rounded-md border border-zinc-300 bg-zinc-50 p-3 text-sm text-zinc-900" data-pm-room-tie>
               <p className="font-medium">A tie decides the heat winner. Put the tied portraits in the chair's order, best first.</p>
               {(tie?.order ?? tiedAtCut.map((r) => r.entry_id)).map((id, i, arr) => (
                 <div key={id} className="flex items-center gap-2"><span className="w-5">{i + 1}.</span><span className="flex-1">No. {rank.find((r) => r.entry_id === id)?.entry_no} · {nameOf(id)}</span>

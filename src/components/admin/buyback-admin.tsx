@@ -73,7 +73,7 @@ export function BuybackAdmin() {
   return (
     <div className="space-y-6">
       <BuybackSettings />
-      <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+      <p className="rounded-lg border border-zinc-300 bg-zinc-50 p-3 text-xs text-zinc-900">
         The buyer and seller pay each other directly. MyAfriArt never holds sale money and only collects the flat fees set above.
         The wording of the terms is a draft and needs a lawyer's review before you open this to the public.
       </p>
@@ -83,7 +83,7 @@ export function BuybackAdmin() {
             key={f}
             type="button"
             onClick={() => setFilter(f)}
-            className={`rounded-full border px-3 py-1 text-xs ${filter === f ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+            className={`rounded-none border px-3 py-1 text-xs ${filter === f ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
           >
             {f === "all" ? "All" : STATUS_LABEL[f] ?? f}
             {f !== "all" && counts[f] ? ` (${counts[f]})` : ""}
@@ -116,7 +116,7 @@ export function BuybackAdmin() {
                   {r.exercise_fee_paid_at ? " (paid)" : ""}
                 </p>
               </div>
-              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{STATUS_LABEL[r.status] ?? r.status}</span>
+              <span className="rounded-none bg-muted px-3 py-1 text-xs font-medium">{STATUS_LABEL[r.status] ?? r.status}</span>
             </div>
             {r.provenance && <p className="mt-2 text-xs text-muted-foreground">Provenance: {r.provenance}</p>}
             {r.rejection_note && <p className="mt-1 text-xs text-destructive">Note: {r.rejection_note}</p>}

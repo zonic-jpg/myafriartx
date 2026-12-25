@@ -86,7 +86,7 @@ export function KycAdmin() {
                 r.status === "verified"
                   ? "bg-emerald-500/15 text-emerald-700"
                   : r.status === "pending"
-                    ? "bg-amber-500/15 text-amber-700"
+                    ? "bg-zinc-500/15 text-zinc-700"
                     : "bg-destructive/15 text-destructive"
               }`}
             >

@@ -9,7 +9,7 @@ type AnyRpc = (fn: string, a?: Row) => PromiseLike<{ data: unknown; error: { mes
 export const reportRpc: AnyRpc = (fn, a) => (supabase as unknown as { rpc: AnyRpc }).rpc(fn, a);
 
 const C = { blue: "#257de0", orange: "#f47230", aqua: "#00b894", yellow: "#f2a600", magenta: "#ee7fac", green: "#008a17", violet: "#6a4ce2", red: "#ec4647" };
-const ACCENT = "#a8492a";
+const ACCENT = "#111111";
 const DAYS: Record<string, string> = { 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun" };
 const HOURS: Record<string, string> = Object.fromEntries(Array.from({ length: 24 }, (_, h) => [String(h), `${h % 12 || 12}${h < 12 ? "am" : "pm"}`]));
 const n = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);

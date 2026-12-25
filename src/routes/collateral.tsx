@@ -101,9 +101,9 @@ function CollateralPage() {
           </div>
         )}
         {kycStatus !== null && kycStatus !== "verified" && (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-            <p className="font-medium text-amber-900">Identity verification required</p>
-            <p className="mt-1 text-amber-900/80">
+          <div className="rounded-xl border border-zinc-300 bg-zinc-500/10 p-4 text-sm">
+            <p className="font-medium text-zinc-900">Identity verification required</p>
+            <p className="mt-1 text-zinc-700">
               {kycStatus === "pending"
                 ? "Your verification is under review. You can pledge once approved."
                 : "Pledging art as collateral requires a verified identity."}
@@ -111,7 +111,7 @@ function CollateralPage() {
             {kycStatus !== "pending" && (
               <Link
                 to="/verification"
-                className="mt-2 inline-block rounded-md bg-amber-600 px-3 py-1.5 text-xs font-medium text-white"
+                className="mt-2 inline-block rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white"
               >
                 Verify your identity
               </Link>

@@ -140,7 +140,7 @@ function ArtistDetailPage() {
             {focusLabel && (
               <p
                 data-artist-focus
-                className="w-fit rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"
+                className="w-fit rounded-none border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"
               >
                 {focusLabel}
               </p>

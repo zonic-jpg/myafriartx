@@ -191,7 +191,7 @@ export function PortraitMastersAdmin() {
             {(seasons ?? []).map((s) => <option key={s.id} value={s.id}>{s.settings.name} ({s.status})</option>)}
             <option value="new">New season…</option>
           </select>
-          {season ? <span className="rounded-full border border-border px-3 py-1 text-xs" data-pm-status={season.status}>{STATUS_WORDS[season.status]}</span> : null}
+          {season ? <span className="rounded-none border border-border px-3 py-1 text-xs" data-pm-status={season.status}>{STATUS_WORDS[season.status]}</span> : null}
         </div>
         {sel === "new" ? (
           <label className="block max-w-sm text-sm">

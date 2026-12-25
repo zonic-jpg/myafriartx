@@ -32,7 +32,7 @@ export function NotifyBell() {
     >
       <span aria-hidden>🔔</span>
       {unread > 0 && (
-        <span className="absolute -right-2 -top-2 min-w-[18px] rounded-full bg-primary px-1 text-[10px] font-medium leading-[18px] text-primary-foreground text-center">
+        <span className="absolute -right-2 -top-2 min-w-[18px] rounded-none bg-primary px-1 text-[10px] font-medium leading-[18px] text-primary-foreground text-center">
           {unread > 9 ? "9+" : unread}
         </span>
       )}

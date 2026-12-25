@@ -593,7 +593,7 @@ export function BatchUploadAdmin({ artists, artworks, loading = false }: Props) 
                     title={a.title}
                   >
                     <img src={a.image_url} alt="" className="aspect-square w-full object-cover" loading="lazy" />
-                    <span className="absolute left-1.5 top-1.5 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                    <span className="absolute left-1.5 top-1.5 rounded-none border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
                       On board
                     </span>
                   </div>
@@ -614,7 +614,7 @@ export function BatchUploadAdmin({ artists, artworks, loading = false }: Props) 
                     >
                       <img src={s.image_url} alt="" className="aspect-square w-full object-cover" loading="lazy" />
                       <span
-                        className={`absolute left-1.5 top-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${chipClass(statusTone(st))}`}
+                        className={`absolute left-1.5 top-1.5 rounded-none border px-2 py-0.5 text-[10px] font-medium ${chipClass(statusTone(st))}`}
                       >
                         {statusLabel(st)}
                       </span>
@@ -636,7 +636,7 @@ export function BatchUploadAdmin({ artists, artworks, loading = false }: Props) 
                     >
                       <img src={d.imageDataUrl} alt="" className="aspect-square w-full object-cover" />
                       <span
-                        className={`absolute left-1.5 top-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${chipClass(tone)}`}
+                        className={`absolute left-1.5 top-1.5 rounded-none border px-2 py-0.5 text-[10px] font-medium ${chipClass(tone)}`}
                       >
                         {statusLabel(d.status)}
                       </span>

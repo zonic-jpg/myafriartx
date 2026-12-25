@@ -147,7 +147,7 @@ function PieceDetailPage() {
           )}
 
           {p.is_pledged && (
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900">
+            <div className="rounded-lg border border-zinc-300 bg-zinc-500/10 p-3 text-sm text-zinc-900">
               This work is pledged as collateral and cannot be purchased until the lien is released.
             </div>
           )}

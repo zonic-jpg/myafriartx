@@ -79,7 +79,7 @@ export function PortraitMastersJudgingAdmin({ season, onChanged }: { season: PmA
               <button type="button" className={btnGhost} data-pm-judge-add disabled={!!busy || !j.email.trim() || j.name.trim().length < 2} onClick={() => run("judge", async () => { await pmAdminAddJudge(season.id, j.email.trim(), j.name.trim(), j.chair); setJ({ email: "", name: "", chair: false }); }, "Judge added.")}>Add judge</button>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full border border-border px-3 py-1 text-xs" data-pm-scoring={rank.scoring_open ? "open" : "closed"}>{rank.scoring_open ? "Scoring is open" : "Scoring is closed"}</span>
+              <span className="rounded-none border border-border px-3 py-1 text-xs" data-pm-scoring={rank.scoring_open ? "open" : "closed"}>{rank.scoring_open ? "Scoring is open" : "Scoring is closed"}</span>
               {rank.scoring_open
                 ? <button type="button" className={btnGhost} data-pm-scoring-close disabled={!!busy} onClick={() => run("scoring", () => pmAdminSetScoring(season.id, false), "Scoring closed. Judges can no longer change scores until you open it again.")}>Close scoring</button>
                 : <button type="button" className={btn} data-pm-scoring-open disabled={!!busy} onClick={() => run("scoring", () => pmAdminSetScoring(season.id, true), "Scoring is open. Tell the judges they can start.")}>Open scoring</button>}
@@ -94,9 +94,9 @@ export function PortraitMastersJudgingAdmin({ season, onChanged }: { season: PmA
           {rank.eligible} eligible entr{rank.eligible === 1 ? "y" : "ies"}. The top {rank.shortlist_size} go through, then {rank.reserve_size} reserve{rank.reserve_size === 1 ? "" : "s"} in order
           {season.settings.structure.max_per_country ? `, with no more than ${season.settings.structure.max_per_country} from one country` : ""}. Order: weighted score, then “{crit[0]?.label}”, then the chair's recorded decision.
         </p>
-        {rank.gaps ? <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-pm-gaps>Scoring is not finished: {rank.gaps}.</p> : null}
+        {rank.gaps ? <p className="rounded-md border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm text-zinc-900" data-pm-gaps>Scoring is not finished: {rank.gaps}.</p> : null}
         {!rank.published && rank.ties.length ? (
-          <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-pm-ties>
+          <div className="space-y-2 rounded-md border border-zinc-300 bg-zinc-50 p-3 text-sm text-zinc-900" data-pm-ties>
             <p className="font-medium">A tie decides who gets a place. Record the panel chair's decision.</p>
             {rank.ties.map((nos) => (
               <div key={nos.join("-")} className="flex flex-wrap items-center gap-2">

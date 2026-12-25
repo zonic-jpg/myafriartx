@@ -120,7 +120,7 @@ type PaneVisual = Pick<
 
 const MOCK_PANE_ASSETS: Record<string, PaneVisual> = {
   artist: {
-    gradient: "from-amber-500 via-orange-600 to-rose-700",
+    gradient: "from-zinc-700 via-zinc-800 to-zinc-950",
     image: localPaneAssets.artist,
     to: "/",
     scope: "artists",
@@ -133,7 +133,7 @@ const MOCK_PANE_ASSETS: Record<string, PaneVisual> = {
     exploreLabel: "Open event floor →",
   },
   piece: {
-    gradient: "from-yellow-400 via-amber-600 to-stone-800",
+    gradient: "from-zinc-600 via-zinc-800 to-zinc-950",
     image: localPaneAssets.piece,
     to: "/",
     scope: "artworks",
@@ -152,7 +152,7 @@ const MOCK_PANE_ASSETS: Record<string, PaneVisual> = {
     exploreLabel: "Enter auctions →",
   },
   lounge: {
-    gradient: "from-stone-800 via-zinc-900 to-black",
+    gradient: "from-zinc-800 via-zinc-900 to-black",
     image: localPaneAssets.lounge,
     to: "/lounge",
     loungeTab: "sell",
@@ -164,7 +164,7 @@ const MOCK_PANE_ASSETS: Record<string, PaneVisual> = {
 // Rule for every pane: one picture per pane, and it fills the pane (object-cover). Never a picture with bars beside it,
 // and never two pictures joined into one.
 const PANE_ASSET_VERSION = "pane-assets-v2";
-const FALLBACK_GRADIENT = "from-stone-700 via-zinc-800 to-black";
+const FALLBACK_GRADIENT = "from-zinc-700 via-zinc-800 to-black";
 
 const FALLBACK_PANES: Pane[] = [
   {
@@ -964,7 +964,7 @@ function Landing() {
                 type="button"
                 onClick={() => setFiltersOpen(true)}
                 data-top-search
-                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-purple-600 to-red-500 px-4 py-2 text-sm font-medium text-white md:hidden"
+                className="inline-flex items-center gap-1.5 rounded-none bg-gradient-to-r from-purple-600 to-red-500 px-4 py-2 text-sm font-medium text-white md:hidden"
               >
                 <span aria-hidden>⌕</span> Search
               </button>
@@ -972,7 +972,7 @@ function Landing() {
                 type="button"
                 data-top-explore
                 onClick={() => document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className="inline-flex items-center rounded-full border border-black/20 bg-white px-4 py-2 text-sm font-medium text-black lg:hidden"
+                className="inline-flex items-center rounded-none border border-black/20 bg-white px-4 py-2 text-sm font-medium text-black lg:hidden"
               >
                 Explore
               </button>
@@ -1032,7 +1032,7 @@ function Landing() {
                   <Link
                     to="/login"
                     search={{ mode: "signup" }}
-                    className="hidden rounded-full bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-black/85 sm:inline-flex sm:px-4 sm:text-sm"
+                    className="hidden rounded-none bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-black/85 sm:inline-flex sm:px-4 sm:text-sm"
                   >
                     Sign up
                   </Link>
@@ -1204,7 +1204,7 @@ function Landing() {
                 <button
                   type="button"
                   onClick={handleRetryPaneImages}
-                  className="inline-flex h-9 items-center rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition hover:bg-accent"
+                  className="inline-flex h-9 items-center rounded-none border border-border bg-card px-3 text-xs font-medium text-foreground transition hover:bg-accent"
                 >
                   Retry loading images ({paneFailedCount})
                 </button>
@@ -1213,7 +1213,7 @@ function Landing() {
                 type="button"
                 aria-label="Scroll left"
                 onClick={() => scrollBy(-1)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-accent"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-none border border-border bg-card text-foreground transition hover:bg-accent"
               >
                 ←
               </button>
@@ -1221,7 +1221,7 @@ function Landing() {
                 type="button"
                 aria-label="Scroll right"
                 onClick={() => scrollBy(1)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-accent"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-none border border-border bg-card text-foreground transition hover:bg-accent"
               >
                 →
               </button>
@@ -1255,7 +1255,7 @@ function Landing() {
               trackClick("sell_your_work", "lounge_merged_cta");
               requestLounge();
             }}
-            className="group relative block w-full overflow-hidden rounded-2xl border border-amber-500/30 bg-zinc-950 text-left shadow-xl transition hover:shadow-2xl"
+            className="group relative block w-full overflow-hidden rounded-2xl border border-white/30 bg-zinc-950 text-left shadow-xl transition hover:shadow-2xl"
           >
             <div className="absolute inset-0 z-0">
               <img
@@ -1267,18 +1267,18 @@ function Landing() {
             </div>
             <div className="relative z-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
               <div className="max-w-xl">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-amber-400">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-zinc-300">
                   One place. Every move.
                 </p>
-                <h2 className="mt-2 font-display text-2xl leading-tight text-stone-50 sm:text-4xl">
+                <h2 className="mt-2 font-display text-2xl leading-tight text-zinc-50 sm:text-4xl">
                   Discover, bid, sell and stage — all inside the Art Lounge.
                 </h2>
-                <p className="mt-3 text-sm text-stone-300 sm:text-base">
+                <p className="mt-3 text-sm text-zinc-300 sm:text-base">
                   Step through the doors to browse live auctions, buy and sell direct from
                   collectors, or stage any piece on your own wall.
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-md bg-amber-500 px-5 py-3 text-sm font-medium text-zinc-950 transition group-hover:bg-amber-400 sm:self-auto">
+              <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-md bg-white px-5 py-3 text-sm font-medium text-zinc-950 transition group-hover:bg-zinc-200 sm:self-auto">
                 Enter the Art Lounge →
               </span>
             </div>
@@ -1287,23 +1287,23 @@ function Landing() {
 
         {/* Artist call-to-action */}
         <section id="for-artists" className="mt-8 sm:mt-10" aria-labelledby="for-artists-title">
-          <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950 p-6 shadow-xl sm:p-10">
+          <div className="rounded-2xl border border-white/30 bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-800 p-6 shadow-xl sm:p-10">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-2xl">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-amber-400">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-zinc-300">
                   For artists
                 </p>
-                <h2 id="for-artists-title" className="mt-2 font-display text-2xl leading-tight text-stone-50 sm:text-4xl">
+                <h2 id="for-artists-title" className="mt-2 font-display text-2xl leading-tight text-zinc-50 sm:text-4xl">
                   Are you an artist?
                 </h2>
-                <p className="mt-3 text-sm text-stone-300 sm:text-base">
+                <p className="mt-3 text-sm text-zinc-300 sm:text-base">
                   Showcase your work, share your story, and connect with a wider audience.
                 </p>
               </div>
               <a
                 href="/submit"
                 onClick={() => trackClick("submit_your_work", "homepage_artist_section")}
-                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-md bg-amber-500 px-6 py-3 text-sm font-medium text-zinc-950 transition hover:bg-amber-400 sm:self-auto"
+                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-md bg-white px-6 py-3 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200 sm:self-auto"
               >
                 Submit Your Work →
               </a>
@@ -1370,7 +1370,7 @@ function Landing() {
                           ) : (
                             <span
                               aria-hidden="true"
-                              className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-purple-600 to-red-500 font-display text-3xl text-white sm:h-28 sm:w-28"
+                              className="flex h-24 w-24 items-center justify-center rounded-none bg-gradient-to-br from-purple-600 to-red-500 font-display text-3xl text-white sm:h-28 sm:w-28"
                             >
                               {(entry.artist.name || "?")
                                 .trim()
@@ -1653,15 +1653,15 @@ function PaneCard({
           className="absolute inset-0 z-0 h-full w-full object-cover transition duration-500"
         />
         {failed && (
-          <div className="absolute bottom-2 left-2 z-30 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
+          <div className="absolute bottom-2 left-2 z-30 rounded-none bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
             Image failed to load
           </div>
         )}
         {pane.special === "lounge" && (
           <>
-            <div className="absolute inset-y-0 left-0 z-20 w-1/2 border-r border-amber-400/40 bg-gradient-to-r from-black/70 to-black/5 transition-transform duration-500 group-hover:-translate-x-2" />
+            <div className="absolute inset-y-0 left-0 z-20 w-1/2 border-r border-white/40 bg-gradient-to-r from-black/70 to-black/5 transition-transform duration-500 group-hover:-translate-x-2" />
             <div className="absolute inset-y-0 right-0 z-20 w-1/2 bg-gradient-to-l from-black/70 to-black/5 transition-transform duration-500 group-hover:translate-x-2" />
-            <div className="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 text-3xl text-amber-400">
+            <div className="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 text-3xl text-zinc-300">
               ✦
             </div>
           </>
@@ -1704,8 +1704,8 @@ function SaleLounge({ onClose }: { onClose: () => void }) {
       >
         <img src={paneEvent} alt="Inside the gallery" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/20 to-black/70" />
-        <div className="absolute bottom-10 left-6 right-6 text-stone-100 sm:bottom-16 sm:left-12">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-amber-300">
+        <div className="absolute bottom-10 left-6 right-6 text-zinc-100 sm:bottom-16 sm:left-12">
+          <p className="text-[11px] uppercase tracking-[0.3em] text-zinc-300">
             Opening the doors…
           </p>
           <h2 className="mt-2 font-display text-3xl sm:text-5xl">Welcome to the Art Lounge</h2>
@@ -1714,7 +1714,7 @@ function SaleLounge({ onClose }: { onClose: () => void }) {
 
       {/* Interior */}
       <div
-        className={`relative z-10 flex h-full w-full flex-col bg-gradient-to-b from-stone-900 via-zinc-950 to-black text-stone-100 transition-opacity duration-700 ${
+        className={`relative z-10 flex h-full w-full flex-col bg-gradient-to-b from-zinc-900 via-zinc-950 to-black text-zinc-100 transition-opacity duration-700 ${
           entered ? "opacity-100" : "opacity-0"
         }`}
       >
@@ -1722,17 +1722,17 @@ function SaleLounge({ onClose }: { onClose: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Close lounge"
-          className="absolute right-4 top-4 z-30 h-9 w-9 rounded-full border border-amber-400/40 text-amber-300 hover:bg-amber-400/10"
+          className="absolute right-4 top-4 z-30 h-9 w-9 rounded-none border border-white/40 text-zinc-300 hover:bg-white/10"
         >
           ✕
         </button>
 
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-10 text-center">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-amber-400">Sale Lounge</p>
+          <p className="text-[11px] uppercase tracking-[0.3em] text-zinc-300">Sale Lounge</p>
           <h2 className="mt-3 font-display text-3xl leading-tight sm:text-5xl">
             Choose your next step.
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-stone-400 sm:text-base">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-400 sm:text-base">
             Three doors, one floor. Pick the one that fits the move you want to make.
           </p>
 
@@ -1781,7 +1781,7 @@ function LoungeOption({
   return (
     <Link
       to={to}
-      className="group relative flex flex-col overflow-hidden rounded-xl border border-amber-400/20 bg-white/5 text-left ring-1 ring-transparent transition hover:-translate-y-0.5 hover:ring-amber-400/60"
+      className="group relative flex flex-col overflow-hidden rounded-xl border border-white/20 bg-white/5 text-left ring-1 ring-transparent transition hover:-translate-y-0.5 hover:ring-white/60"
     >
       <div className="relative h-44 w-full overflow-hidden sm:h-56">
         <img
@@ -1792,9 +1792,9 @@ function LoungeOption({
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-display text-xl text-amber-200">{title}</h3>
-        <p className="mt-2 flex-1 text-sm text-stone-300">{desc}</p>
-        <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-amber-300 group-hover:text-amber-200">
+        <h3 className="font-display text-xl text-zinc-100">{title}</h3>
+        <p className="mt-2 flex-1 text-sm text-zinc-300">{desc}</p>
+        <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-zinc-300 group-hover:text-white">
           {cta} →
         </span>
       </div>
@@ -1885,10 +1885,10 @@ function GatePrompt({ onClose, onSignIn }: { onClose: () => void; onSignIn: () =
         aria-modal="true"
         aria-labelledby="gate-title"
         tabIndex={-1}
-        className="relative w-full max-w-md rounded-xl border border-amber-500/30 bg-zinc-950 p-6 text-zinc-100 shadow-2xl outline-none"
+        className="relative w-full max-w-md rounded-xl border border-white/30 bg-zinc-950 p-6 text-zinc-100 shadow-2xl outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-[11px] uppercase tracking-[0.3em] text-amber-400">Members only</p>
+        <p className="text-[11px] uppercase tracking-[0.3em] text-zinc-300">Members only</p>
         <h3 id="gate-title" className="mt-2 font-display text-2xl">
           The Sale Lounge is private
         </h3>
@@ -1904,7 +1904,7 @@ function GatePrompt({ onClose, onSignIn }: { onClose: () => void; onSignIn: () =
             Not now
           </button>
           <button
-            className="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-amber-400"
+            className="rounded-md bg-white px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-zinc-200"
             onClick={onSignIn}
           >
             Sign in to enter →
@@ -1943,12 +1943,12 @@ function ArtworkCard({ artwork }: { artwork: ArtworkRow }) {
           </div>
         )}
         {sample && (
-          <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">
+          <span className="absolute left-2 top-2 rounded-none bg-black/70 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">
             Sample
           </span>
         )}
         {artwork.lifecycle_status === "sold" && (
-          <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
+          <span className="absolute right-2 top-2 rounded-none bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
             Sold
           </span>
         )}
@@ -2185,7 +2185,7 @@ function TopBarFilter({
           <button
             type="button"
             onClick={() => onOpenChat(filters.q)}
-            className={`inline-flex ${controlH} w-9 flex-none items-center justify-center rounded-full bg-transparent text-white ring-1 ring-white/40 transition hover:bg-white/10`}
+            className={`inline-flex ${controlH} w-9 flex-none items-center justify-center rounded-none bg-transparent text-white ring-1 ring-white/40 transition hover:bg-white/10`}
             aria-label="Ask the AI concierge"
             title="Ask the AI concierge about the text in the search box"
           >
@@ -2265,7 +2265,7 @@ function FilterSubBar({
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-transparent bg-transparent text-foreground hover:bg-muted"
                       }`
-                    : `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition ${
+                    : `inline-flex items-center gap-1.5 rounded-none border px-3 py-1 text-xs transition ${
                         checked
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-card text-foreground hover:border-foreground/30"
@@ -2273,7 +2273,7 @@ function FilterSubBar({
                 }
               >
                 <Checkbox checked={checked} className="h-3 w-3 pointer-events-none" />
-                <span className="truncate">{opt}</span>
+                <span className="truncate uppercase tracking-wide" data-filter-option>{opt}</span>
               </button>
             );
           })}
@@ -2545,13 +2545,13 @@ function PriceRange({
   return (
     <div className="flex w-full flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center rounded-full border border-border bg-card p-0.5 text-xs">
+        <div className="inline-flex items-center rounded-none border border-border bg-card p-0.5 text-xs">
           {(["USD", "NGN"] as const).map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setCurrency(c)}
-              className={`rounded-full px-3 py-1 transition ${
+              className={`rounded-none px-3 py-1 transition ${
                 currency === c
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"

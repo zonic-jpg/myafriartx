@@ -86,7 +86,7 @@ export function DisputesAdmin() {
               <span
                 className={`rounded px-2 py-0.5 text-xs uppercase tracking-wide ${
                   d.status === "open"
-                    ? "bg-amber-500/15 text-amber-700"
+                    ? "bg-zinc-500/15 text-zinc-700"
                     : d.status === "resolved"
                       ? "bg-emerald-500/15 text-emerald-700"
                       : "bg-destructive/15 text-destructive"

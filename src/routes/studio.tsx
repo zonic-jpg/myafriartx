@@ -377,7 +377,7 @@ function StudioInner() {
                   <button
                     key={m.v}
                     onClick={() => setMedia(on ? media.filter((x) => x !== m.v) : [...media, m.v])}
-                    className={`rounded-full border px-3 py-1 text-xs ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}
+                    className={`rounded-none border px-3 py-1 text-xs ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}
                   >
                     {m.l}
                   </button>

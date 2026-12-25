@@ -35,7 +35,7 @@ export function ArtistPageChangesAdmin({ onChange }: { onChange?: () => void }) 
 
   if (!rows || rows.length === 0) return msg ? <p role="status" data-apc-msg className="mb-4 rounded-md bg-muted px-3 py-2 text-sm">{msg.text}</p> : null;
   return (
-    <section data-artist-page-changes className="mb-6 rounded-lg border border-amber-500/40 bg-amber-50/40 p-4">
+    <section data-artist-page-changes className="mb-6 rounded-lg border border-zinc-300 bg-zinc-50 p-4">
       <p className="font-medium">Page changes from artists ({rows.length})</p>
       <p className="mt-1 text-sm text-muted-foreground">An artist has asked to change their own page. It shows on the site only after you apply it.</p>
       {msg ? <p role={msg.ok ? "status" : "alert"} data-apc-msg className={`mt-3 rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-muted" : "bg-destructive/10 text-destructive"}`}>{msg.text}</p> : null}
