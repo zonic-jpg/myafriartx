@@ -645,6 +645,15 @@ function Landing() {
     });
   };
 
+  // The Artist in focus card goes straight to the artist's full profile: no small preview in between.
+  const openPane = (pane: Pane) => {
+    if (pane.id === "artist" && focusArtistCode) {
+      openPaneDestination(pane);
+      return;
+    }
+    setOpenId(pane.id);
+  };
+
   // Compact catalogue snapshot the AI concierge answers artist/piece questions from.
   const aiCatalogue: CatalogueEntry[] = useMemo(() => {
     const out: CatalogueEntry[] = [];
@@ -1132,7 +1141,7 @@ function Landing() {
           {heroPane && (
             <button
               type="button"
-              onClick={() => setOpenId(heroPane.id)}
+              onClick={() => openPane(heroPane)}
               data-hero-mobile-image
               aria-label={`${heroPane.kicker}: ${heroPane.title}`}
               className="relative -mx-4 mt-4 block aspect-[5/4] w-[calc(100%+2rem)] overflow-hidden bg-muted text-left sm:mx-0 sm:w-full sm:rounded-xl sm:aspect-[16/10] lg:hidden"
@@ -1173,7 +1182,7 @@ function Landing() {
                   retryNonce={paneRetryNonce}
                   onFailureChange={ignorePaneFailure}
                   onOpen={() => {
-                    setOpenId(heroPane.id);
+                    openPane(heroPane);
                   }}
                 />
               </div>
@@ -1185,7 +1194,7 @@ function Landing() {
                     retryNonce={paneRetryNonce}
                     onFailureChange={ignorePaneFailure}
                     onOpen={() => {
-                      setOpenId(heroPiece.id);
+                      openPane(heroPiece);
                     }}
                   />
                 </div>
@@ -1240,7 +1249,7 @@ function Landing() {
                 retryNonce={paneRetryNonce}
                 onFailureChange={registerPaneFailure}
                 onOpen={() => {
-                  setOpenId(p.id);
+                  openPane(p);
                 }}
               />
             ))}
