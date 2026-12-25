@@ -7,7 +7,7 @@ import { SiteNav } from "@/components/SiteNav";
 import { publicMessage } from "@/lib/public-message";
 import { AFRICA, REST_OF_WORLD, canonicalCountry } from "@/lib/countries";
 import { MEDIA } from "@/lib/mediums";
-import { fetchMyArtistProfile, saveMyArtistProfile, type ArtistProfile } from "@/lib/artist-account";
+import { fetchMyArtistProfile, saveMyArtistProfile, saveMyArtistPage, uploadMyPortrait, type ArtistProfile } from "@/lib/artist-account";
 import { artistListBanks, artistCheckPayoutAccount, artistSavePayoutAccount } from "@/lib/subaccounts.functions";
 
 export const Route = createFileRoute("/artist-account")({
@@ -157,9 +157,78 @@ function Inner({ seed }: { seed: { name: string; country: string } }) {
         </div>
       </form>
 
+      {profile?.linked && profile.page ? <PublicPage key={`${profile.page.pending_status}-${profile.page.pending_at}`} profile={profile} onSaved={load} /> : null}
       {profile ? <Uploads profile={profile} /> : null}
       {profile ? <Payout profile={profile} onSaved={load} /> : null}
     </>
+  );
+}
+
+/** The artist's own public page: About text and portrait. A change goes to the team first, then shows on the page. */
+function PublicPage({ profile, onSaved }: { profile: ArtistProfile; onSaved: () => void }) {
+  const page = profile.page!;
+  const open = page.pending_status === "waiting" || page.pending_status === "declined";
+  const [bio, setBio] = useState<string>((open ? page.pending_bio : null) ?? page.bio ?? "");
+  const [pic, setPic] = useState<string | null>(open ? page.pending_portrait_url : null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const textChanged = bio.trim() !== (page.bio ?? "").trim();
+  const changed = textChanged || !!pic;
+
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setMsg({ ok: true, text: "Uploading your picture…" });
+    try {
+      setPic(await uploadMyPortrait(file));
+      setMsg({ ok: true, text: "Picture uploaded. Press Send for review to ask for it on your page." });
+    } catch (x) {
+      setMsg({ ok: false, text: errText(x, "The picture did not upload. Please try again.") });
+    }
+    setBusy(false);
+  };
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (bio.length > 4000) return setMsg({ ok: false, text: "The About text can be up to 4,000 characters." });
+    setBusy(true);
+    setMsg(null);
+    const r = await saveMyArtistPage(textChanged ? bio : "", pic);
+    setBusy(false);
+    if (!r.ok) return setMsg({ ok: false, text: r.message || "Your change could not be sent. Please try again." });
+    setMsg({ ok: true, text: "Sent. The team looks at every change before it shows on your page." });
+    onSaved();
+  };
+
+  return (
+    <form className={card} onSubmit={send} data-artist-page>
+      <p className="font-medium">Your public page</p>
+      <p className="mt-1 text-sm text-muted-foreground">Change what visitors read about you, and your portrait. The team looks at every change before it shows.</p>
+      {page.pending_status === "waiting" ? <p className="mt-3 rounded-md bg-muted px-3 py-2 text-sm" data-artist-page-status="waiting">Sent {day(page.pending_at)}. Waiting for the team. You can still change it and send again.</p> : null}
+      {page.pending_status === "declined" ? <p className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-sm" data-artist-page-status="declined">Not used{page.pending_note ? `: ${page.pending_note}` : "."} Change it below and send again.</p> : null}
+      {page.pending_status === "applied" ? <p className="mt-3 rounded-md bg-muted px-3 py-2 text-sm" data-artist-page-status="applied">Your last change is on your page.</p> : null}
+      <div className="mt-4 flex flex-wrap items-start gap-4">
+        <div className="h-32 w-32 flex-none overflow-hidden rounded-md border border-border bg-muted" data-artist-portrait>
+          {pic || page.portrait_url ? <img src={pic || page.portrait_url || ""} alt="" className="h-full w-full object-cover" /> : null}
+        </div>
+        <div className="min-w-0 flex-1 basis-60">
+          <label className={`${ghost} cursor-pointer`}>
+            {page.portrait_url || pic ? "Change my portrait" : "Add a portrait"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={pick} disabled={busy} data-artist-portrait-file />
+          </label>
+          <p className="mt-2 text-xs text-muted-foreground">One picture of you or your work, JPG, PNG or WebP, up to 8 MB. It fills its frame.</p>
+        </div>
+      </div>
+      <label className={`${label} mt-4`} htmlFor="aa-bio">About you and your work</label>
+      <textarea id="aa-bio" className={`${input} min-h-40`} value={bio} maxLength={4000} onChange={(e) => setBio(e.target.value)} data-artist-bio
+        placeholder="Where you trained, what you make, where you have shown." />
+      <p className="mt-1 text-xs text-muted-foreground">{bio.length.toLocaleString()} of 4,000 characters</p>
+      {msg ? <p className={`mt-3 text-sm ${msg.ok ? "" : "text-destructive"}`} role={msg.ok ? "status" : "alert"} data-artist-page-msg>{msg.text}</p> : null}
+      <div className="mt-4">
+        <button type="submit" className={solid} disabled={busy || !changed} data-artist-page-send>{busy ? "Sending…" : "Send for review"}</button>
+      </div>
+    </form>
   );
 }
 

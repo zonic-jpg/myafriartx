@@ -58,6 +58,7 @@ import { SubmissionsAdmin } from "@/components/admin/SubmissionsAdmin";
 import { EnquiriesAdmin } from "@/components/admin/EnquiriesAdmin";
 import { MEDIA_VALUES, mediumLabel } from "@/lib/mediums";
 import { EventsAdmin } from "@/components/admin/EventsAdmin";
+import { ArtistPageChangesAdmin } from "@/components/admin/ArtistPageChangesAdmin";
 import { seedOutreachArtists } from "@/lib/outreach-artists";
 import { publicMessage } from "@/lib/public-message";
 
@@ -322,7 +323,10 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
               <ArtworksAdmin data={data} onChange={refresh} onLookup={openLookup} />
             )}
             {tab === "artists" && data && (
-              <ArtistsAdmin data={data} onChange={refresh} onLookup={openLookup} />
+              <>
+                <ArtistPageChangesAdmin onChange={refresh} />
+                <ArtistsAdmin data={data} onChange={refresh} onLookup={openLookup} />
+              </>
             )}
             {tab === "styles" && data && <StylesAdmin data={data} onChange={refresh} />}
             {tab === "renders" && data && <RendersAdmin data={data} onChange={refresh} />}
