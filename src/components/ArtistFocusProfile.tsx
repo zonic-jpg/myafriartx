@@ -293,7 +293,7 @@ export function ArtistFocusProfile({
     .slice(0, 2)
     .map((w: string) => w.charAt(0).toUpperCase())
     .join("");
-  const meta = [a.primary_medium, a.country, a.domicile_city].filter(Boolean).join(" · ");
+  const meta = [plain(a.primary_medium), a.country, a.domicile_city].filter(Boolean).join(" · ");
   const born = a.date_of_birth ? `b. ${new Date(a.date_of_birth).getFullYear()}` : "";
 
   return (
