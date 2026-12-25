@@ -36,6 +36,7 @@ import { getEntryClickStats } from "@/lib/entry-clicks.functions";
 import { artistDefault, localImageForKey, localPaneImage } from "@/lib/local-image-assets";
 import { BrokerageAdmin } from "@/components/admin/brokerage-admin";
 import { ServicePricingAdmin } from "@/components/admin/service-pricing-admin";
+import { PlanSettingsAdmin } from "@/components/admin/PlanSettingsAdmin";
 import { KycAdmin } from "@/components/admin/kyc-admin";
 import { AuctionsAdmin } from "@/components/admin/auctions-admin";
 import { PayoutsAdmin } from "@/components/admin/payouts-admin";
@@ -349,7 +350,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
             {tab === "auctions" && <AuctionsAdmin />}
             {tab === "kyc" && <KycAdmin />}
             {tab === "disputes" && <DisputesAdmin />}
-            {tab === "pricing" && <ServicePricingAdmin />}
+            {tab === "pricing" && <><PlanSettingsAdmin /><ServicePricingAdmin /></>}
             {tab === "payouts" && <><PayoutsAdmin /><ArtistAccountsAdmin /></>}
             {tab === "recycle" && <RecycleBinAdmin />}
             {tab === "loader" && <ArtistLoaderAdmin />}

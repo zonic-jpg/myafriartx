@@ -75,9 +75,11 @@ function ClaimPage() {
     finally { setBusy(""); }
   };
 
+  // How many works this artist may show: set by the team in Admin, and enforced by the database.
+  const limit = typeof page?.limit === "number" && page.limit >= 1 ? page.limit : MAX_WORKS;
   const existing = (claim?.items ?? []).filter((i) => i.status !== "rejected");
   const rejected = (claim?.items ?? []).filter((i) => i.status === "rejected");
-  const room = Math.max(0, MAX_WORKS - existing.length - picks.length);
+  const room = Math.max(0, limit - existing.length - picks.length);
 
   const addFiles = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -90,7 +92,7 @@ function ClaimPage() {
         next.push({ key: Math.random().toString(36).slice(2, 9), blob: p.blob, preview: p.preview, width: p.width, height: p.height, sharpness: p.sharpness, title: "", medium: "", year: "", widthCm: "", heightCm: "", price: "", currency: "NGN" });
       } catch (e) { problem = (e as Error).message; }
     }
-    if (files.length > room) problem = `You can show up to ${MAX_WORKS} works. The first ${room} were added.`;
+    if (files.length > room) problem = `You can show up to ${limit} works. The first ${room} were added.`;
     setPicks((p) => [...p, ...next]); setBusy(""); setErr(problem);
     if (fileRef.current) fileRef.current.value = "";
   };
@@ -195,7 +197,7 @@ function ClaimPage() {
             )}
 
             {tab === "works" && (<div data-claim-panel="works">
-            <p className="mt-3 text-sm leading-relaxed">Show up to {MAX_WORKS} works on MyAfriArt. It is free. Add photos, give each work a title and a medium, confirm they are yours, and approve. Our team checks and loads everything for you. Leave the price blank and buyers see "Price on request".</p>
+            <p className="mt-3 text-sm leading-relaxed">Show up to {limit} works on MyAfriArt. It is free. Add photos, give each work a title and a medium, confirm they are yours, and approve. Our team checks and loads everything for you. Leave the price blank and buyers see "Price on request".</p>
 
             {existing.length > 0 && (
               <section className="mt-6 rounded-lg border border-border p-4">
@@ -248,7 +250,7 @@ function ClaimPage() {
                   {picks.length ? "Add more photos" : "Choose photos"}
                   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" data-claim-file disabled={!!busy} onChange={(e) => addFiles(e.target.files)} />
                 </label>
-              ) : <p className="mt-3 text-xs text-muted-foreground">You have reached {MAX_WORKS} works.</p>}
+              ) : <p className="mt-3 text-xs text-muted-foreground">You have reached {limit} works.</p>}
             </section>
 
             <section className="mt-4 rounded-lg border border-border p-4">

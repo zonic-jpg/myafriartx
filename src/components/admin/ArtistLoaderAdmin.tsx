@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPlan } from "@/lib/plan-settings";
 import {
   CURRENCIES, LOADER_MEDIA, claimLink, isEmail, isPhone, loaderAddItems, loaderBulkInvite, loaderInvite, loaderOverview, loaderPublish,
-  loaderRecordConsent, loaderRemove, loaderReview, loaderReviewAll, loaderSet, mailInvite, prepareImage, uploadIntake, waInvite,
+  loaderRecordConsent, loaderRemove, loaderReview, loaderReviewAll, loaderSet, mailInvite, prepareImage, setInviteLimit, uploadIntake, waInvite,
   type LoaderClaim, type LoaderDraft, type LoaderOverview,
 } from "@/lib/artist-loader";
 
@@ -31,6 +32,9 @@ export function ArtistLoaderAdmin() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"queue" | "artists" | "controls">("queue");
   const [busy, setBusy] = useState(false);
+  // The invitation quotes the free limit set under Pricing > Free and paid plan.
+  const [, setQuoted] = useState(0);
+  useEffect(() => { let on = true; fetchPlan().then((p) => { if (!on) return; setInviteLimit(p.free_items); setQuoted(p.free_items); }); return () => { on = false; }; }, []);
   const load = useCallback(async () => {
     try { setData(await loaderOverview()); setError(""); } catch (e) { setError((e as Error).message); }
   }, []);

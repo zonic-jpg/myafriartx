@@ -8,6 +8,7 @@ import { publicMessage } from "@/lib/public-message";
 import { AFRICA, africanCountry } from "@/lib/countries";
 import { MEDIA } from "@/lib/mediums";
 import { claimJoin } from "@/lib/artist-loader";
+import { fetchPlan } from "@/lib/plan-settings";
 import { fetchMyArtistProfile, saveMyArtistProfile, saveMyArtistPage, uploadMyPortrait, type ArtistProfile } from "@/lib/artist-account";
 import { InsightsReport } from "@/components/insights/InsightsReport";
 import { PlanCompare } from "@/components/insights/PlanCompare";
@@ -15,7 +16,6 @@ import { artistReportConfig, artistPlanCompare } from "@/lib/artist-report";
 import { artistListBanks, artistCheckPayoutAccount, artistSavePayoutAccount } from "@/lib/subaccounts.functions";
 
 const ARTIST_REPORT = artistReportConfig();
-const ARTIST_PLANS = artistPlanCompare();
 
 export const Route = createFileRoute("/artist-account")({
   head: () => ({ meta: [{ title: "My artist profile — MyAfriArt" }] }),
@@ -125,6 +125,9 @@ function Inner({ seed }: { seed: { name: string; country: string; claim: string 
   const [f, setF] = useState({ name: "", country: "", city: "", medium: "", website: "" });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  // The free-and-paid table follows the plan the team set in Admin.
+  const [plans, setPlans] = useState(() => artistPlanCompare());
+  useEffect(() => { let on = true; fetchPlan().then((p) => on && setPlans(artistPlanCompare(p))); return () => { on = false; }; }, []);
 
   const load = useCallback(async () => {
     try {
@@ -219,7 +222,7 @@ function Inner({ seed }: { seed: { name: string; country: string; claim: string 
         </section>
       ) : null}
       <section className={card} data-artist-plans id="plans">
-        <div className="rounded-lg bg-white p-2 text-black sm:p-3"><PlanCompare config={ARTIST_PLANS} /></div>
+        <div className="rounded-lg bg-white p-2 text-black sm:p-3"><PlanCompare config={plans} /></div>
       </section>
       {profile?.linked && profile.page ? <PublicPage key={`${profile.page.pending_status}-${profile.page.pending_at}`} profile={profile} onSaved={load} /> : null}
       {profile ? <Uploads profile={profile} /> : null}

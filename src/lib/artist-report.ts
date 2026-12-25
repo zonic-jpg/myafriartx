@@ -80,10 +80,10 @@ export function artistReportConfig({ artistId = null }: { artistId?: string | nu
 }
 
 /** What every artist gets free and what a promoted artist gets: shown on the artist's own page from the day they join. */
-export function artistPlanCompare(): PlanCompareConfig {
+export function artistPlanCompare(plan: { free_items: number; paid_items: number; full_report: "paid" | "free" } = { free_items: 15, paid_items: 60, full_report: "paid" }): PlanCompareConfig {
   return {
     title: "What you get as an artist on MyAfriArt",
-    intro: "Joining is free. Promoted artists also get the full report.",
+    intro: plan.full_report === "free" ? "Joining is free. For now the full report is open to every artist." : "Joining is free. Promoted artists also get the full report.",
     accent: ACCENT,
     plans: [
       { name: "Free", tagline: "Every artist", price: "Free" },
@@ -92,6 +92,7 @@ export function artistPlanCompare(): PlanCompareConfig {
     groups: [
       { title: "You on MyAfriArt", rows: [
         { label: "Your public page and your works in the catalogue", cells: [true, true] },
+        { label: "Works you can show", cells: [{ value: `Up to ${plan.free_items}` }, { value: `Up to ${plan.paid_items}` }] },
         { label: "Room staging, price enquiries and auctions for your works", cells: [true, true] },
       ] },
       { title: "Your report", rows: [

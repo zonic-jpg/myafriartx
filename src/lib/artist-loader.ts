@@ -43,7 +43,7 @@ export const claimOptOut = (token: string) => rpc<{ ok: boolean }>("aclaim_opt_o
 export type ClaimPage = {
   artist: string; represented_by: string | null; city: string | null; country: string | null; status: string;
   consented: boolean; consent_name: string | null; consent_at: string | null;
-  has_page: boolean; account: boolean; mine: boolean; profile: Record<string, unknown> | null; works: number;
+  has_page: boolean; account: boolean; mine: boolean; profile: Record<string, unknown> | null; works: number; limit?: number;
 };
 export const claimPage = (token: string) => rpc<ClaimPage | null>("aclaim_page", { p_token: token });
 export const claimAccept = (token: string, name: string) => rpc<{ ok: boolean }>("aclaim_accept", { p_token: token, p_name: name });
@@ -69,9 +69,12 @@ export const loaderRemove = (claimId: number, reason: string) => rpc<{ ok: boole
 export const loaderSet = (s: { paused?: boolean; publishCap?: number; inviteCap?: number }) =>
   rpc<unknown>("aloader_set", { p_paused: s.paused ?? null, p_publish_cap: s.publishCap ?? null, p_invite_cap: s.inviteCap ?? null });
 
+// The invitation quotes the free limit the team set in Admin.
+let inviteLimit = MAX_WORKS;
+export const setInviteLimit = (n: number) => { if (Number.isInteger(n) && n >= 1) inviteLimit = n; };
 export const claimLink = (token: string) => `${SITE}/claim?t=${encodeURIComponent(token)}`;
 export const inviteText = (artist: string, link: string) =>
-  `Hello, this is MyAfriArt, where collectors discover African art and the artists behind it. We would like to show ${artist}. Your page is set up and waiting: see it, accept three simple terms, and manage it yourself. You can add up to ${MAX_WORKS} works. It takes a few minutes and costs nothing.\n${link}\nIf you would rather not hear from us, reply STOP.`;
+  `Hello, this is MyAfriArt, where collectors discover African art and the artists behind it. We would like to show ${artist}. Your page is set up and waiting: see it, accept three simple terms, and manage it yourself. You can add up to ${inviteLimit} works. It takes a few minutes and costs nothing.\n${link}\nIf you would rather not hear from us, reply STOP.`;
 export const isPhone = (contact: string | null | undefined) => !!contact && !/@/.test(contact) && contact.replace(/\D/g, "").length >= 10;
 export const isEmail = (contact: string | null | undefined) => !!contact && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim());
 export const waNumber = (contact: string | null | undefined) => { const d = String(contact || "").replace(/\D/g, ""); return d.startsWith("0") ? "234" + d.slice(1) : d; };
