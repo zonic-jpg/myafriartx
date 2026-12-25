@@ -5,6 +5,7 @@
  * RLS lets anyone create a row so long as it is 'pending'. Moderation and the
  * promotion into `artworks` happen server-side in /api/admin-bridge.
  */
+import { africanCountry } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
 import { publicMessage } from "@/lib/public-message";
 import { MEDIA } from "@/lib/mediums";
@@ -132,6 +133,7 @@ export function validateSubmission(draft: SubmissionDraft, image: string | null)
   else if (Number(draft.yearCreated) < 1000) errors.yearCreated = "Check the year: it looks too early.";
   if (!draft.countryOfOrigin.trim()) errors.countryOfOrigin = "Add the country of origin.";
   else if (/\d/.test(draft.countryOfOrigin) || !/\p{L}{2,}/u.test(draft.countryOfOrigin)) errors.countryOfOrigin = "Type the country's name, for example Nigeria.";
+  else if (!africanCountry(draft.countryOfOrigin)) errors.countryOfOrigin = "Choose an African country from the list.";
   const link = cleanArtistLink(draft.artistLink);
   if (link.error) errors.artistLink = link.error;
   if (draft.priceAmount.trim() && !numeric(draft.priceAmount)) {

@@ -1,5 +1,5 @@
 import { mediumKey, mediumLabel, mediumMatches } from "@/lib/mediums";
-import { canonicalCountry, sameCountry } from "@/lib/countries";
+import { africanCountry, canonicalCountry, sameCountry } from "@/lib/countries";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -710,13 +710,13 @@ function Landing() {
     const prices = artworks
       .map((a) => priceInUsd(typeof a.price === "number" ? a.price : null, a.currency, usdToNgn))
       .filter((n): n is number => n !== null);
-    // One entry per country, spelled one way. Text that is not a country (a city, a state, a typing slip)
-    // is not offered as a country.
+    // One entry per country, spelled one way, African countries only. Text that is not a country
+    // (a city, a state, a typing slip) or a country outside Africa is not offered.
     const mergedCountries = Array.from(
       new Set([
         ...AFRICAN_COUNTRIES,
         ...[...artworks.map((a) => a.artist?.country), ...catalogueArtists.map((ca) => ca.country)]
-          .map((c) => canonicalCountry(c))
+          .map((c) => africanCountry(c))
           .filter((c): c is string => !!c),
       ]),
     ).sort((x, y) => x.localeCompare(y));

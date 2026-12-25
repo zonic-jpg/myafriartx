@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteNav } from "@/components/SiteNav";
 import { publicMessage } from "@/lib/public-message";
-import { AFRICA, REST_OF_WORLD, canonicalCountry } from "@/lib/countries";
+import { AFRICA, africanCountry } from "@/lib/countries";
 import { MEDIA } from "@/lib/mediums";
 import { claimJoin } from "@/lib/artist-loader";
 import { fetchMyArtistProfile, saveMyArtistProfile, saveMyArtistPage, uploadMyPortrait, type ArtistProfile } from "@/lib/artist-account";
@@ -137,8 +137,8 @@ function Inner({ seed }: { seed: { name: string; country: string; claim: string 
         } catch { /* the link may be closed or the page already has an owner: the account still works */ }
       }
       setProfile(p);
-      if (p) setF({ name: p.artist_name, country: canonicalCountry(p.country) ?? p.country ?? "", city: p.city ?? "", medium: p.medium ?? "", website: p.website ?? "" });
-      else setF((cur) => ({ ...cur, name: cur.name || seed.name, country: cur.country || (canonicalCountry(seed.country) ?? "") }));
+      if (p) setF({ name: p.artist_name, country: africanCountry(p.country) ?? "", city: p.city ?? "", medium: p.medium ?? "", website: p.website ?? "" });
+      else setF((cur) => ({ ...cur, name: cur.name || seed.name, country: cur.country || (africanCountry(seed.country) ?? "") }));
     } catch {
       setProfile(null);
       setProblem("Your profile could not be loaded. Please refresh the page.");
@@ -185,8 +185,7 @@ function Inner({ seed }: { seed: { name: string; country: string; claim: string 
             <label className={label} htmlFor="aa-country">Country</label>
             <select id="aa-country" className={input} data-artist-country value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })}>
               <option value="">Choose a country</option>
-              <optgroup label="Africa">{AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
-              <optgroup label="Rest of the world">{REST_OF_WORLD.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
+              {AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div>

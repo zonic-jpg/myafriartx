@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AFRICA, REST_OF_WORLD, canonicalCountry } from "@/lib/countries";
+import { AFRICA, africanCountry } from "@/lib/countries";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -148,7 +148,7 @@ function SubmitPage() {
         setDraft((d) => ({
           ...d,
           artistName: p ? p.artist_name : d.artistName,
-          countryOfOrigin: d.countryOfOrigin || (p ? (canonicalCountry(p.country) ?? "") : ""),
+          countryOfOrigin: d.countryOfOrigin || (p ? (africanCountry(p.country) ?? "") : ""),
           artistLink: d.artistLink || (p?.website ?? ""),
           submitterEmail: d.submitterEmail || email,
         }));
@@ -211,11 +211,11 @@ function SubmitPage() {
     setSubmitting(true);
     try {
       // First upload from this account: keep the artist's details so the next upload needs none of this.
-      if (authed && !profile && !asOther && draft.artistName.trim().length >= 2 && canonicalCountry(draft.countryOfOrigin)) {
+      if (authed && !profile && !asOther && draft.artistName.trim().length >= 2 && africanCountry(draft.countryOfOrigin)) {
         try {
           const made = await saveMyArtistProfile({
             name: draft.artistName,
-            country: canonicalCountry(draft.countryOfOrigin)!,
+            country: africanCountry(draft.countryOfOrigin)!,
             medium: draft.medium || null,
             website: cleanArtistLink(draft.artistLink).url,
           });
@@ -513,16 +513,11 @@ function SubmitPage() {
                 <select
                   className={input}
                   data-submit-country
-                  value={canonicalCountry(draft.countryOfOrigin) ?? ""}
+                  value={africanCountry(draft.countryOfOrigin) ?? ""}
                   onChange={(e) => set({ countryOfOrigin: e.target.value })}
                 >
                   <option value="">Choose a country</option>
-                  <optgroup label="Africa">
-                    {AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </optgroup>
-                  <optgroup label="Rest of the world">
-                    {REST_OF_WORLD.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </optgroup>
+                  {AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <FieldError message={show("countryOfOrigin")} />
               </div>

@@ -54,6 +54,13 @@ export function canonicalCountry(raw: string | null | undefined): string | null 
   return BY_KEY.get(k) ?? ALIASES[k] ?? null;
 }
 
+const AFRICAN = new Set(AFRICA);
+/** The one spelling of an African country, or null. Artists and works are listed under African countries only. */
+export function africanCountry(raw: string | null | undefined): string | null {
+  const c = canonicalCountry(raw);
+  return c && AFRICAN.has(c) ? c : null;
+}
+
 /** True when both values name the same country, whatever their spelling or letter case. */
 export function sameCountry(a: string | null | undefined, b: string | null | undefined): boolean {
   const ca = canonicalCountry(a), cb = canonicalCountry(b);

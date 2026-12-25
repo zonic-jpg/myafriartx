@@ -1,4 +1,4 @@
-import { AFRICA, REST_OF_WORLD } from "@/lib/countries";
+import { AFRICA } from "@/lib/countries";
 import { isVerifiedOwner } from "@/lib/foundingOwner";
 import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -425,8 +425,7 @@ function LoginPage() {
                     <select id="su-artist-country" data-signup-artist-country value={artistCountry} onChange={(e) => setArtistCountry(e.target.value)}
                       className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
                       <option value="">Choose a country</option>
-                      <optgroup label="Africa">{AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
-                      <optgroup label="Rest of the world">{REST_OF_WORLD.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>
+                      {AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
                   <p className="text-xs text-muted-foreground">Saved to your account, so you will not type them again when you upload.</p>
