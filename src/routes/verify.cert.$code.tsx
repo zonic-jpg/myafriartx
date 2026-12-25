@@ -67,13 +67,13 @@ function VerifyCertPage() {
       {cert && cert.kind === "artist" && (
         <div className="mt-6 space-y-4 rounded-lg border border-border p-5">
           {cert.status !== "valid" ? (
-            <p className="rounded bg-destructive/10 p-3 text-sm font-semibold text-destructive">
+            <p className="rounded-none bg-destructive/10 p-3 text-sm font-semibold text-destructive">
               This certificate was withdrawn{cert.withdrawn_at ? ` on ${new Date(String(cert.withdrawn_at)).toLocaleDateString()}` : ""}.
             </p>
           ) : cert.signature_ok ? (
             <p className="text-sm font-semibold text-emerald-700">✓ Record intact. Signature {String(cert.sig_prefix)}</p>
           ) : (
-            <p className="rounded bg-destructive/10 p-3 text-sm font-semibold text-destructive">
+            <p className="rounded-none bg-destructive/10 p-3 text-sm font-semibold text-destructive">
               This record does not match its signature and may have been altered. Do not rely on it.
             </p>
           )}
@@ -81,7 +81,7 @@ function VerifyCertPage() {
             {Boolean(cert.logo_url) && <img src={String(cert.logo_url)} alt="" className="h-10 w-auto" />}
             <p className="font-display text-lg">{String(cert.brand_name)}</p>
           </div>
-          {Boolean(cert.image_url) && <img src={String(cert.image_url)} alt={String(cert.title)} className="max-h-72 w-full rounded object-contain" />}
+          {Boolean(cert.image_url) && <img src={String(cert.image_url)} alt={String(cert.title)} className="max-h-72 w-full rounded-none object-contain" />}
           <dl className="space-y-2 text-sm">
             <Row label="Title" value={String(cert.title)} />
             {Boolean(cert.medium) && <Row label="Medium" value={String(cert.medium)} />}
@@ -92,7 +92,7 @@ function VerifyCertPage() {
             <Row label="Issued" value={new Date(String(cert.issued_at)).toLocaleDateString()} />
           </dl>
           {cert.status === "valid" && (
-            <button disabled={pdfBusy} onClick={() => void downloadArtistPdf(String(cert.serial))} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">
+            <button disabled={pdfBusy} onClick={() => void downloadArtistPdf(String(cert.serial))} className="rounded-none bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">
               {pdfBusy ? "Preparing…" : "Download certificate (PDF)"}
             </button>
           )}
@@ -116,7 +116,7 @@ function VerifyCertPage() {
               href={String(cert.certificate_url)}
               target="_blank"
               rel="noreferrer"
-              className="inline-block rounded bg-primary px-4 py-2 text-sm text-primary-foreground"
+              className="inline-block rounded-none bg-primary px-4 py-2 text-sm text-primary-foreground"
             >
               Download PDF
             </a>

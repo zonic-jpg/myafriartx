@@ -372,7 +372,7 @@ export function PortraitMastersAdmin() {
               {entries.map((e) => (
                 <div key={e.id} className="flex flex-wrap gap-3 rounded-md border border-border p-3 text-sm" data-pm-entry={e.entry_no ?? ""} data-pm-entry-status={e.status}>
                   <div className="flex gap-1">
-                    {[e.self_portrait_url, ...e.works.map((w) => w.image_url)].filter(Boolean).map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" loading="lazy" className="h-20 w-16 rounded border border-border object-cover" /></a>)}
+                    {[e.self_portrait_url, ...e.works.map((w) => w.image_url)].filter(Boolean).map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" loading="lazy" className="h-20 w-16 rounded-none border border-border object-cover" /></a>)}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="font-medium">No. {e.entry_no} · {e.artist_name || e.full_name}{e.is_test ? " · TEST" : ""}</p>

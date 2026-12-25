@@ -252,7 +252,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
       <header className="bg-neutral-900 text-white" data-admin-bar>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-3">
           <span className="font-display text-lg">
-            MyAfriArt <span className="ml-1 rounded bg-white/15 px-2 py-0.5 align-middle font-sans text-xs font-semibold uppercase tracking-wide">Admin</span>
+            MyAfriArt <span className="ml-1 rounded-none bg-white/15 px-2 py-0.5 align-middle font-sans text-xs font-semibold uppercase tracking-wide">Admin</span>
           </span>
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
             <Link to="/studio" className="text-white/75 hover:text-white">
@@ -380,7 +380,7 @@ function SettingsAdmin({ data, onChange }: { data: any; onChange: () => void }) 
 
   return (
     <div className="max-w-3xl space-y-4">
-      <div className="rounded border border-border bg-card p-5">
+      <div className="rounded-none border border-border bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-xl">Catalogue source</h2>
@@ -399,7 +399,7 @@ function SettingsAdmin({ data, onChange }: { data: any; onChange: () => void }) 
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <div
-            className={`rounded border p-4 ${enabled ? "border-primary bg-primary/5" : "border-border bg-background"}`}
+            className={`rounded-none border p-4 ${enabled ? "border-primary bg-primary/5" : "border-border bg-background"}`}
           >
             <div className="text-xs uppercase tracking-wider text-muted-foreground">
               Mock database
@@ -412,7 +412,7 @@ function SettingsAdmin({ data, onChange }: { data: any; onChange: () => void }) 
             </p>
           </div>
           <div
-            className={`rounded border p-4 ${!enabled ? "border-primary bg-primary/5" : "border-border bg-background"}`}
+            className={`rounded-none border p-4 ${!enabled ? "border-primary bg-primary/5" : "border-border bg-background"}`}
           >
             <div className="text-xs uppercase tracking-wider text-muted-foreground">
               Live database
@@ -553,7 +553,7 @@ function ArtistsAdmin({
               </td>
               <td className="py-2">
                 {a.name}
-                <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
+                <span className="ml-2 rounded-none bg-muted px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
                   {a.content_source ?? "live"}
                 </span>
               </td>
@@ -809,7 +809,7 @@ function ArtworksAdmin({
         {data.artworks.map((a: any, index: number) => {
           const artist = data.artists.find((x: any) => x.id === a.artist_id);
           return (
-            <div key={a.id} className="overflow-hidden rounded border border-border bg-card">
+            <div key={a.id} className="overflow-hidden rounded-none border border-border bg-card">
               <img
                 src={a.image_url || localImageForKey(a.id || a.title, index)}
                 alt={a.title}
@@ -963,7 +963,7 @@ function ArtworksAdmin({
               <img
                 src={editing.image_url || localImageForKey(editing.id || editing.title)}
                 alt=""
-                className="h-32 w-32 rounded bg-muted object-contain"
+                className="h-32 w-32 rounded-none bg-muted object-contain"
               />
               <input
                 type="file"
@@ -1236,7 +1236,7 @@ function RendersAdmin({ data, onChange }: { data: any; onChange: () => void }) {
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {renders.map((r) => (
-            <div key={r.id} className="overflow-hidden rounded border border-border bg-card">
+            <div key={r.id} className="overflow-hidden rounded-none border border-border bg-card">
               <div className="relative aspect-[4/3] bg-muted">
                 {r.result_image_url ? (
                   <img src={r.result_image_url} alt="" className="h-full w-full object-contain" />
@@ -1249,7 +1249,7 @@ function RendersAdmin({ data, onChange }: { data: any; onChange: () => void }) {
                 )}
                 <div className="absolute left-2 top-2 flex gap-1">
                   <span
-                    className={`rounded px-2 py-0.5 text-[10px] uppercase tracking-wider ${
+                    className={`rounded-none px-2 py-0.5 text-[10px] uppercase tracking-wider ${
                       r.status === "completed"
                         ? "bg-primary text-primary-foreground"
                         : r.status === "failed"
@@ -1260,7 +1260,7 @@ function RendersAdmin({ data, onChange }: { data: any; onChange: () => void }) {
                     {r.status}
                   </span>
                   {r.is_featured && (
-                    <span className="rounded bg-foreground px-2 py-0.5 text-[10px] uppercase tracking-wider text-background">
+                    <span className="rounded-none bg-foreground px-2 py-0.5 text-[10px] uppercase tracking-wider text-background">
                       Featured
                     </span>
                   )}
@@ -1597,7 +1597,7 @@ function PanesAdmin({ data, onChange }: { data: any; onChange: () => void }) {
                 }
               }}
               onDragEnd={() => setDragId(null)}
-              className={`flex items-center gap-3 rounded border bg-card p-2 transition ${dragId === p.id ? "border-primary opacity-60" : "border-border"}`}
+              className={`flex items-center gap-3 rounded-none border bg-card p-2 transition ${dragId === p.id ? "border-primary opacity-60" : "border-border"}`}
             >
               <div
                 className={`select-none px-2 text-lg ${canDrag ? "cursor-grab text-muted-foreground" : "cursor-not-allowed text-muted-foreground/30"}`}
@@ -1611,7 +1611,7 @@ function PanesAdmin({ data, onChange }: { data: any; onChange: () => void }) {
               <img
                 src={p.image_url || localPaneImage(p.pane_id)}
                 alt={p.title}
-                className="h-12 w-20 flex-shrink-0 rounded bg-muted object-contain"
+                className="h-12 w-20 flex-shrink-0 rounded-none bg-muted object-contain"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
@@ -1619,7 +1619,7 @@ function PanesAdmin({ data, onChange }: { data: any; onChange: () => void }) {
                     {p.kicker}
                   </span>
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${
+                    className={`rounded-none px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${
                       status === "published"
                         ? "bg-primary/15 text-primary"
                         : "bg-muted text-muted-foreground"
@@ -1628,7 +1628,7 @@ function PanesAdmin({ data, onChange }: { data: any; onChange: () => void }) {
                     {status}
                   </span>
                   {!p.is_active && (
-                    <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-destructive">
+                    <span className="rounded-none bg-destructive/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-destructive">
                       hidden
                     </span>
                   )}
@@ -1737,7 +1737,7 @@ function PanesAdmin({ data, onChange }: { data: any; onChange: () => void }) {
               <img
                 src={editing.image_url || localPaneImage(editing.pane_id)}
                 alt=""
-                className="h-32 w-full rounded bg-muted object-contain"
+                className="h-32 w-full rounded-none bg-muted object-contain"
               />
               <input
                 type="file"
@@ -1762,7 +1762,7 @@ function PanesAdmin({ data, onChange }: { data: any; onChange: () => void }) {
                   editing.image_url_mobile || editing.image_url || localPaneImage(editing.pane_id)
                 }
                 alt=""
-                className="h-40 w-24 rounded bg-muted object-contain"
+                className="h-40 w-24 rounded-none bg-muted object-contain"
               />
               <input
                 type="file"
@@ -1865,19 +1865,19 @@ function AnalyticsAdmin() {
     <div className="max-w-4xl space-y-6">
       {/* Summary cards */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded border border-border bg-card p-4">
+        <div className="rounded-none border border-border bg-card p-4">
           <div className="text-xs uppercase tracking-wider text-muted-foreground">
             Total clicks (all time)
           </div>
           <div className="mt-1 font-display text-3xl">{totalAll}</div>
         </div>
-        <div className="rounded border border-border bg-card p-4">
+        <div className="rounded-none border border-border bg-card p-4">
           <div className="text-xs uppercase tracking-wider text-muted-foreground">
             Total clicks (last 30 days)
           </div>
           <div className="mt-1 font-display text-3xl">{total30}</div>
         </div>
-        <div className="rounded border border-primary/30 bg-primary/5 p-4">
+        <div className="rounded-none border border-primary/30 bg-primary/5 p-4">
           <div className="text-xs uppercase tracking-wider text-primary">
             Stage virtually → clicks (30d)
           </div>
@@ -1914,7 +1914,7 @@ function AnalyticsAdmin() {
                 <tr key={key} className="border-t border-border">
                   <td className="py-2">
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${entryPoint === "stage_virtually" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"}`}
+                      className={`rounded-none px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${entryPoint === "stage_virtually" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"}`}
                     >
                       {entryPoint}
                     </span>
@@ -1942,7 +1942,7 @@ function AllocationAdmin({ data }: { data: any }) {
           <button
             key={s}
             onClick={() => setScope(s)}
-            className={`rounded px-3 py-1 text-xs uppercase tracking-wider ${scope === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`rounded-none px-3 py-1 text-xs uppercase tracking-wider ${scope === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
             {s}
           </button>
@@ -2151,7 +2151,7 @@ function ArtistResult({ payload }: { payload: any }) {
     <div>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-display text-lg">{a.name}</h3>
-        <span className="rounded bg-muted px-2 py-0.5 text-xs uppercase">Artist</span>
+        <span className="rounded-none bg-muted px-2 py-0.5 text-xs uppercase">Artist</span>
       </div>
       <KV k="Short code" v={a.short_code} />
       <KV k="UUID" v={a.id} />
@@ -2185,7 +2185,7 @@ function PieceResult({ payload }: { payload: any }) {
     <div>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-display text-lg">{payload.title}</h3>
-        <span className="rounded bg-muted px-2 py-0.5 text-xs uppercase">Piece</span>
+        <span className="rounded-none bg-muted px-2 py-0.5 text-xs uppercase">Piece</span>
       </div>
       <KV k="Short code" v={payload.short_code} />
       <KV k="UUID" v={payload.id} />
@@ -2209,7 +2209,7 @@ function TxnResult({ payload }: { payload: any }) {
     <div>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-display text-lg">Transaction</h3>
-        <span className="rounded bg-muted px-2 py-0.5 text-xs uppercase">Txn</span>
+        <span className="rounded-none bg-muted px-2 py-0.5 text-xs uppercase">Txn</span>
       </div>
       {Object.entries(payload).map(([k, v]) => (
         <KV key={k} k={k} v={typeof v === "object" ? JSON.stringify(v) : String(v ?? "—")} />
@@ -2332,7 +2332,7 @@ function CollateralAdminPanel() {
             Loan ₦{Number(r.loan_amount_ngn).toLocaleString()} · {String(r.status)}
           </p>
           <input
-            className="mt-2 w-full rounded border px-2 py-1 text-xs"
+            className="mt-2 w-full rounded-none border px-2 py-1 text-xs"
             placeholder="Certificate URL"
             value={certUrl[String(r.id)] ?? ""}
             onChange={(e) => setCertUrl((c) => ({ ...c, [String(r.id)]: e.target.value }))}
@@ -2342,7 +2342,7 @@ function CollateralAdminPanel() {
               <button
                 key={s}
                 type="button"
-                className="rounded border px-2 py-1 text-xs capitalize"
+                className="rounded-none border px-2 py-1 text-xs capitalize"
                 onClick={() =>
                   updateFn({
                     data: {

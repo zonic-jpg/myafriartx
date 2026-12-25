@@ -255,7 +255,7 @@ function PieceDetailPage() {
                 {p.dominant_palette.map((c: string, i: number) => (
                   <span
                     key={i}
-                    className="h-6 w-6 rounded border border-border"
+                    className="h-6 w-6 rounded-none border border-border"
                     style={{ backgroundColor: c }}
                     title={c}
                   />

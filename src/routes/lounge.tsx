@@ -83,12 +83,12 @@ function LoungePage() {
       <div
         className={`absolute inset-y-0 left-0 z-20 w-1/2 border-r border-white/30 bg-gradient-to-r from-black via-zinc-900 to-zinc-800 transition-transform duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)] ${entered ? "-translate-x-full" : "translate-x-0"}`}
       >
-        <div className="absolute right-0 top-1/2 h-24 w-1 -translate-y-1/2 rounded-l bg-white/60" />
+        <div className="absolute right-0 top-1/2 h-24 w-1 -translate-y-1/2 rounded-none bg-white/60" />
       </div>
       <div
         className={`absolute inset-y-0 right-0 z-20 w-1/2 border-l border-white/30 bg-gradient-to-l from-black via-zinc-900 to-zinc-800 transition-transform duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)] ${entered ? "translate-x-full" : "translate-x-0"}`}
       >
-        <div className="absolute left-0 top-1/2 h-24 w-1 -translate-y-1/2 rounded-r bg-white/60" />
+        <div className="absolute left-0 top-1/2 h-24 w-1 -translate-y-1/2 rounded-none bg-white/60" />
       </div>
 
       {/* Interior */}
@@ -226,7 +226,7 @@ function LoungeInterior({ initialTab }: { initialTab: "sell" | "buy" | "threads"
             <button
               key={k}
               onClick={() => setTab(k)}
-              className={`flex-1 rounded px-2 py-1.5 ${tab === k ? "bg-white text-black" : "text-zinc-300 hover:bg-white/5"}`}
+              className={`flex-1 rounded-none px-2 py-1.5 ${tab === k ? "bg-white text-black" : "text-zinc-300 hover:bg-white/5"}`}
             >
               {label}
             </button>
@@ -324,18 +324,18 @@ function ListingList({
             <EnlargeableImage
               src={l.image_url || localImageForKey(l.id || l.title, index)}
               alt={l.title}
-              className="h-14 w-14 rounded object-cover"
+              className="h-14 w-14 rounded-none object-cover"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${l.type === "sell" ? "bg-emerald-500/20 text-emerald-300" : "bg-sky-500/20 text-sky-300"}`}
+                  className={`rounded-none px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${l.type === "sell" ? "bg-emerald-500/20 text-emerald-300" : "bg-sky-500/20 text-sky-300"}`}
                 >
                   {l.type === "sell" ? "Selling" : "Looking"}
                 </span>
                 <span className="truncate font-display text-sm text-zinc-100">{l.title}</span>
                 {(l as { is_demo?: boolean }).is_demo && (
-                  <span className="rounded bg-zinc-500/30 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-zinc-300">Demo</span>
+                  <span className="rounded-none bg-zinc-500/30 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-zinc-300">Demo</span>
                 )}
               </div>
               <p className="mt-1 text-xs text-zinc-400">
@@ -347,14 +347,14 @@ function ListingList({
                 {l.member_id === me ? (
                   <button
                     onClick={() => onClose(l.id)}
-                    className="rounded border border-zinc-600 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5"
+                    className="rounded-none border border-zinc-600 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5"
                   >
                     Close listing
                   </button>
                 ) : (
                   <button
                     onClick={() => onMessage(l.id)}
-                    className="rounded bg-white px-2.5 py-1 text-[11px] font-medium text-black hover:bg-zinc-200"
+                    className="rounded-none bg-white px-2.5 py-1 text-[11px] font-medium text-black hover:bg-zinc-200"
                   >
                     Message
                   </button>
@@ -499,7 +499,7 @@ function CreateListingModal({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Title"
-          className="w-full rounded border border-white/10 bg-black/40 px-3 py-2"
+          className="w-full rounded-none border border-white/10 bg-black/40 px-3 py-2"
         />
         <div className="space-y-2">
           <label className="block text-xs text-zinc-400">
@@ -509,13 +509,13 @@ function CreateListingModal({
             type="file"
             accept="image/*"
             onChange={onPickImage}
-            className="w-full rounded border border-white/10 bg-black/40 px-3 py-2 text-xs file:mr-2 file:rounded file:border-0 file:bg-white file:px-2 file:py-1 file:text-xs file:font-medium file:text-black"
+            className="w-full rounded-none border border-white/10 bg-black/40 px-3 py-2 text-xs file:mr-2 file:rounded-none file:border-0 file:bg-white file:px-2 file:py-1 file:text-xs file:font-medium file:text-black"
           />
           {imagePreview && (
             <img
               src={imagePreview}
               alt="Selected artwork preview"
-              className="h-28 w-28 rounded object-cover"
+              className="h-28 w-28 rounded-none object-cover"
             />
           )}
         </div>
@@ -523,7 +523,7 @@ function CreateListingModal({
           value={medium}
           onChange={(e) => setMedium(e.target.value)}
           placeholder="Medium (e.g. Oil on canvas)"
-          className="w-full rounded border border-white/10 bg-black/40 px-3 py-2"
+          className="w-full rounded-none border border-white/10 bg-black/40 px-3 py-2"
         />
         <div className="flex gap-2">
           <input
@@ -532,13 +532,13 @@ function CreateListingModal({
             type="number"
             min="0"
             placeholder={kind === "sell" ? "Asking price" : "Budget"}
-            className="flex-1 rounded border border-white/10 bg-black/40 px-3 py-2"
+            className="flex-1 rounded-none border border-white/10 bg-black/40 px-3 py-2"
           />
           <input
             value={currency}
             onChange={(e) => setCurrency(e.target.value.toUpperCase())}
             maxLength={4}
-            className="w-20 rounded border border-white/10 bg-black/40 px-3 py-2"
+            className="w-20 rounded-none border border-white/10 bg-black/40 px-3 py-2"
           />
         </div>
         <textarea
@@ -546,19 +546,19 @@ function CreateListingModal({
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Notes (provenance, condition, what you're after…)"
           rows={3}
-          className="w-full rounded border border-white/10 bg-black/40 px-3 py-2"
+          className="w-full rounded-none border border-white/10 bg-black/40 px-3 py-2"
         />
         <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-white/20 px-3 py-1.5 text-xs"
+            className="rounded-none border border-white/20 px-3 py-1.5 text-xs"
           >
             Cancel
           </button>
           <button
             disabled={busy}
-            className="rounded bg-white px-3 py-1.5 text-xs font-medium text-black disabled:opacity-50"
+            className="rounded-none bg-white px-3 py-1.5 text-xs font-medium text-black disabled:opacity-50"
           >
             {busy ? "Posting…" : "Post"}
           </button>
@@ -725,7 +725,7 @@ function ThreadView({ threadId, onChanged }: { threadId: string; onChanged: () =
           <BrokerPanel request={broker_request} fee={fee} onAsk={() => setShowBrokerForm(true)} />
         </div>
         {escrow && (
-          <div className="mt-3 rounded border border-emerald-400/30 bg-emerald-400/5 p-3 text-xs text-emerald-100">
+          <div className="mt-3 rounded-none border border-emerald-400/30 bg-emerald-400/5 p-3 text-xs text-emerald-100">
             Escrow hold: ₦{Number(escrow.amount_ngn).toLocaleString()} · {String(escrow.status)}
           </div>
         )}
@@ -735,7 +735,7 @@ function ThreadView({ threadId, onChanged }: { threadId: string; onChanged: () =
               type="button"
               disabled={paying}
               onClick={onEscrowPay}
-              className="rounded bg-emerald-500 px-3 py-1.5 text-xs font-medium text-black disabled:opacity-50"
+              className="rounded-none bg-emerald-500 px-3 py-1.5 text-xs font-medium text-black disabled:opacity-50"
             >
               {paying ? "Redirecting…" : `Pay via escrow · ${listing?.currency} ${listing?.price}`}
             </button>
@@ -745,7 +745,7 @@ function ThreadView({ threadId, onChanged }: { threadId: string; onChanged: () =
         {showBrokerForm && (
           <form
             onSubmit={submitBroker}
-            className="mt-3 flex flex-wrap items-end gap-2 rounded border border-white/30 bg-white/5 p-3 text-xs"
+            className="mt-3 flex flex-wrap items-end gap-2 rounded-none border border-white/30 bg-white/5 p-3 text-xs"
           >
             <div>
               <label className="block text-[10px] uppercase tracking-wider text-zinc-300">
@@ -756,7 +756,7 @@ function ThreadView({ threadId, onChanged }: { threadId: string; onChanged: () =
                 min="0"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="mt-1 rounded border border-white/10 bg-black/40 px-2 py-1 text-sm"
+                className="mt-1 rounded-none border border-white/10 bg-black/40 px-2 py-1 text-sm"
                 placeholder="0.00"
               />
             </div>
@@ -764,13 +764,13 @@ function ThreadView({ threadId, onChanged }: { threadId: string; onChanged: () =
               Fee at <strong>{fee}%</strong> = {listing?.currency || "USD"}{" "}
               {((Number(amount || 0) * fee) / 100).toFixed(2)}
             </div>
-            <button className="ml-auto rounded bg-white px-3 py-1.5 text-black">
+            <button className="ml-auto rounded-none bg-white px-3 py-1.5 text-black">
               Submit request
             </button>
             <button
               type="button"
               onClick={() => setShowBrokerForm(false)}
-              className="rounded border border-white/20 px-3 py-1.5"
+              className="rounded-none border border-white/20 px-3 py-1.5"
             >
               Cancel
             </button>
@@ -828,9 +828,9 @@ function ThreadView({ threadId, onChanged }: { threadId: string; onChanged: () =
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Write a message…"
-            className="flex-1 rounded border border-white/10 bg-black/40 px-3 py-2 text-sm"
+            className="flex-1 rounded-none border border-white/10 bg-black/40 px-3 py-2 text-sm"
           />
-          <button className="rounded bg-white px-4 py-2 text-sm font-medium text-black">
+          <button className="rounded-none bg-white px-4 py-2 text-sm font-medium text-black">
             Send
           </button>
         </div>
@@ -853,7 +853,7 @@ function BrokerPanel({
       <div className="text-right">
         <button
           onClick={onAsk}
-          className="rounded border border-white/40 px-3 py-1.5 text-xs text-zinc-100 hover:bg-white/10"
+          className="rounded-none border border-white/40 px-3 py-1.5 text-xs text-zinc-100 hover:bg-white/10"
         >
           Request brokerage
         </button>
@@ -874,7 +874,7 @@ function BrokerPanel({
     closed: "Closed",
   };
   return (
-    <div className="rounded border border-white/30 bg-white/5 p-2 text-right text-xs text-zinc-100">
+    <div className="rounded-none border border-white/30 bg-white/5 p-2 text-right text-xs text-zinc-100">
       <div className="font-medium">{labels[request.status]}</div>
       <div className="text-zinc-300">
         {request.currency} {Number(request.transaction_amount ?? 0).toFixed(2)} · fee{" "}
@@ -890,7 +890,7 @@ function BrokerPanel({
           href={request.certificate_url}
           target="_blank"
           rel="noreferrer"
-          className="mt-1 inline-block rounded bg-white px-2 py-1 text-[11px] text-black"
+          className="mt-1 inline-block rounded-none bg-white px-2 py-1 text-[11px] text-black"
         >
           Download certificate
         </a>

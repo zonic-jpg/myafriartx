@@ -652,7 +652,7 @@ export function BatchUploadAdmin({ artists, artworks, loading = false }: Props) 
                         />
                       </label>
                       {d.statusAt && (
-                        <span className="absolute bottom-1 left-1.5 rounded bg-black/55 px-1.5 py-0.5 text-[9px] text-white">
+                        <span className="absolute bottom-1 left-1.5 rounded-none bg-black/55 px-1.5 py-0.5 text-[9px] text-white">
                           {new Date(d.statusAt).toLocaleString(undefined, {
                             month: "short",
                             day: "numeric",

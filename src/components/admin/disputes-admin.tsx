@@ -52,7 +52,7 @@ export function DisputesAdmin() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`rounded px-2 py-1 capitalize ${filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+              className={`rounded-none px-2 py-1 capitalize ${filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
             >
               {f}
             </button>
@@ -84,7 +84,7 @@ export function DisputesAdmin() {
                 </p>
               </div>
               <span
-                className={`rounded px-2 py-0.5 text-xs uppercase tracking-wide ${
+                className={`rounded-none px-2 py-0.5 text-xs uppercase tracking-wide ${
                   d.status === "open"
                     ? "bg-zinc-500/15 text-zinc-700"
                     : d.status === "resolved"
@@ -96,7 +96,7 @@ export function DisputesAdmin() {
               </span>
             </div>
 
-            <p className="mt-2 rounded bg-muted/40 p-3">{String(d.reason)}</p>
+            <p className="mt-2 rounded-none bg-muted/40 p-3">{String(d.reason)}</p>
             {d.resolution && (
               <p className="mt-2 text-muted-foreground">
                 <strong>Resolution:</strong> {String(d.resolution)}
@@ -109,7 +109,7 @@ export function DisputesAdmin() {
               <div className="mt-3 space-y-2">
                 <textarea
                   rows={2}
-                  className="w-full rounded border border-border bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-none border border-border bg-background px-3 py-2 text-sm"
                   placeholder="Resolution note (shown to the member)"
                   value={resolutions[String(d.id)] ?? ""}
                   onChange={(e) =>
@@ -132,14 +132,14 @@ export function DisputesAdmin() {
                   <button
                     type="button"
                     onClick={() => resolve(String(d.id), "resolved")}
-                    className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
+                    className="rounded-none bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
                   >
                     Resolve in buyer's favour
                   </button>
                   <button
                     type="button"
                     onClick={() => resolve(String(d.id), "rejected")}
-                    className="rounded bg-destructive px-3 py-1.5 text-xs font-medium text-white"
+                    className="rounded-none bg-destructive px-3 py-1.5 text-xs font-medium text-white"
                   >
                     Reject dispute
                   </button>

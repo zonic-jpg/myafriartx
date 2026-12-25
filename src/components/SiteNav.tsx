@@ -121,7 +121,7 @@ export function NavDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="rounded px-2 py-1 text-2xl leading-none text-zinc-300 hover:text-white"
+            className="rounded-none px-2 py-1 text-2xl leading-none text-zinc-300 hover:text-white"
           >
             ×
           </button>
@@ -156,7 +156,7 @@ export function NavDrawer({
             <button
               type="button"
               onClick={signOutAndLeave}
-              className="w-full rounded border border-white/20 px-4 py-2.5 text-sm text-zinc-100 hover:bg-white/10"
+              className="w-full rounded-none border border-white/20 px-4 py-2.5 text-sm text-zinc-100 hover:bg-white/10"
             >
               Sign out
             </button>
@@ -167,14 +167,14 @@ export function NavDrawer({
                 search={{ mode: "signup" } as never}
                 onClick={onClose}
                 data-menu-signup
-                className="block w-full rounded bg-white px-4 py-2.5 text-center text-sm font-medium text-zinc-900"
+                className="block w-full rounded-none bg-white px-4 py-2.5 text-center text-sm font-medium text-zinc-900"
               >
                 Sign up
               </Link>
               <Link
                 to="/login"
                 onClick={onClose}
-                className="block w-full rounded border border-white/25 px-4 py-2.5 text-center text-sm font-medium text-zinc-100 hover:bg-white/10"
+                className="block w-full rounded-none border border-white/25 px-4 py-2.5 text-center text-sm font-medium text-zinc-100 hover:bg-white/10"
               >
                 Sign in
               </Link>

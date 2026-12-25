@@ -105,7 +105,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <div id="launch-soon-tag" data-launch-soon className="print:hidden" style={{ position: "fixed", right: 0, top: "38%", zIndex: 60, pointerEvents: "none", WebkitWritingMode: "vertical-rl", writingMode: "vertical-rl", background: "rgba(17,17,17,.8)", color: "#fff", font: '600 10px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', letterSpacing: ".14em", textTransform: "uppercase", padding: "10px 5px", border: "1px solid rgba(255,255,255,.35)", borderRight: 0, borderRadius: "6px 0 0 6px", boxShadow: "0 1px 6px rgba(0,0,0,.18)" }}>Launching soon</div>
+        <div id="launch-soon-tag" data-launch-soon className="print:hidden" style={{ position: "fixed", right: 0, top: "38%", zIndex: 60, pointerEvents: "none", WebkitWritingMode: "vertical-rl", writingMode: "vertical-rl", background: "rgba(17,17,17,.8)", color: "#fff", font: '600 10px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', letterSpacing: ".14em", textTransform: "uppercase", padding: "10px 5px", border: "1px solid rgba(255,255,255,.35)", borderRight: 0, borderRadius: 0, boxShadow: "0 1px 6px rgba(0,0,0,.18)" }}>Launching soon</div>
         <FormHelpers />
         {children}
         {/* Zonic orbit cross-app analytics — see public/orbit-manifest.json */}

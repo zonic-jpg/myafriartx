@@ -488,7 +488,7 @@ function JudgeRoom({ onBack }: { onBack: () => void }) {
       <div className="mt-3 flex flex-wrap gap-1" data-pm-judge-jump>
         {items.map((x, i) => (
           <button key={x.entry_id} type="button" aria-label={`Entry ${x.entry_no}`} aria-current={i === at} onClick={() => setAt(i)}
-            className={`min-h-9 min-w-9 rounded border px-2 text-xs ${i === at ? "border-primary bg-primary text-primary-foreground" : x.conflict ? "border-zinc-300 bg-zinc-50" : x.scores ? "border-emerald-400 bg-emerald-50" : "border-border"}`}>{x.entry_no}</button>
+            className={`min-h-9 min-w-9 rounded-none border px-2 text-xs ${i === at ? "border-primary bg-primary text-primary-foreground" : x.conflict ? "border-zinc-300 bg-zinc-50" : x.scores ? "border-emerald-400 bg-emerald-50" : "border-border"}`}>{x.entry_no}</button>
         ))}
       </div>
 
@@ -562,7 +562,7 @@ function WindowButton({ heatId, w, onSent }: { heatId: string; w: PmWindow; onSe
             {w.uploaded ? "Sent." : ""} {w.open ? `Open now${until ? ` until ${new Date(until).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : ""}.` : w.uploaded ? "" : w.opens_at && new Date(w.opens_at).getTime() > Date.now() ? `Opens ${localDateTime(w.opens_at)}.` : w.opens_at ? "Closed." : "Opens when the heat starts."}
           </p>
         </div>
-        {w.uploaded ? <a href={w.uploaded} target="_blank" rel="noreferrer"><img src={w.uploaded} alt="" className="h-16 w-14 rounded border border-border object-cover" /></a> : null}
+        {w.uploaded ? <a href={w.uploaded} target="_blank" rel="noreferrer"><img src={w.uploaded} alt="" className="h-16 w-14 rounded-none border border-border object-cover" /></a> : null}
       </div>
       {w.open ? (
         <label className={`${btn} mt-3 w-full cursor-pointer py-4 text-base`}>
@@ -663,7 +663,7 @@ function HeatPage({ season, heatNo, onBack }: { season: PmPublicSeason; heatNo: 
                   {heat.sitter.brand_link ? <a href={heat.sitter.brand_link} target="_blank" rel="noreferrer" className="underline underline-offset-2">Shop the sitter's look</a> : null}</p>
               ) : null}
               {heat.reference_photos.length ? (
-                <div className="mt-3 flex gap-2" data-pm-reference>{heat.reference_photos.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Reference photograph of the pose" className="h-20 w-16 rounded border border-border object-cover" /></a>)}</div>
+                <div className="mt-3 flex gap-2" data-pm-reference>{heat.reference_photos.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Reference photograph of the pose" className="h-20 w-16 rounded-none border border-border object-cover" /></a>)}</div>
               ) : null}
             </div>
           </section>

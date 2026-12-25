@@ -121,14 +121,14 @@ function CollateralPage() {
 
         <form onSubmit={submit} className="space-y-4 rounded-xl border p-6">
           <input
-            className="w-full rounded border px-3 py-2 text-sm"
+            className="w-full rounded-none border px-3 py-2 text-sm"
             placeholder="Artwork title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
           />
           <input
-            className="w-full rounded border px-3 py-2 text-sm"
+            className="w-full rounded-none border px-3 py-2 text-sm"
             placeholder="Appraised value (₦)"
             type="number"
             value={appraised}
@@ -136,7 +136,7 @@ function CollateralPage() {
             required
           />
           <input
-            className="w-full rounded border px-3 py-2 text-sm"
+            className="w-full rounded-none border px-3 py-2 text-sm"
             placeholder="Loan amount requested (₦)"
             type="number"
             value={loan}

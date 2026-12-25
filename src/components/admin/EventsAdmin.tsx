@@ -86,7 +86,7 @@ export function EventsAdmin() {
           <label className="grid gap-1 text-sm">
             Title
             <input
-              className="rounded border border-border bg-background px-3 py-2"
+              className="rounded-none border border-border bg-background px-3 py-2"
               value={form.title ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               required
@@ -95,7 +95,7 @@ export function EventsAdmin() {
           <label className="grid gap-1 text-sm">
             Category
             <input
-              className="rounded border border-border bg-background px-3 py-2"
+              className="rounded-none border border-border bg-background px-3 py-2"
               value={form.category ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
               placeholder="Art Fair, Gallery Opening…"
@@ -106,7 +106,7 @@ export function EventsAdmin() {
           <label className="grid gap-1 text-sm">
             Venue
             <input
-              className="rounded border border-border bg-background px-3 py-2"
+              className="rounded-none border border-border bg-background px-3 py-2"
               value={form.venue ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, venue: e.target.value }))}
             />
@@ -114,7 +114,7 @@ export function EventsAdmin() {
           <label className="grid gap-1 text-sm">
             City
             <input
-              className="rounded border border-border bg-background px-3 py-2"
+              className="rounded-none border border-border bg-background px-3 py-2"
               value={form.city ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
             />
@@ -122,7 +122,7 @@ export function EventsAdmin() {
           <label className="grid gap-1 text-sm">
             Country
             <input
-              className="rounded border border-border bg-background px-3 py-2"
+              className="rounded-none border border-border bg-background px-3 py-2"
               value={form.country ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
             />
@@ -133,7 +133,7 @@ export function EventsAdmin() {
             Starts
             <input
               type="datetime-local"
-              className="rounded border border-border bg-background px-3 py-2"
+              className="rounded-none border border-border bg-background px-3 py-2"
               value={toLocalInput(form.starts_at)}
               onChange={(e) => setForm((f) => ({ ...f, starts_at: e.target.value }))}
             />
@@ -142,7 +142,7 @@ export function EventsAdmin() {
             Ends
             <input
               type="datetime-local"
-              className="rounded border border-border bg-background px-3 py-2"
+              className="rounded-none border border-border bg-background px-3 py-2"
               value={toLocalInput(form.ends_at)}
               onChange={(e) => setForm((f) => ({ ...f, ends_at: e.target.value }))}
             />
@@ -151,7 +151,7 @@ export function EventsAdmin() {
         <label className="grid gap-1 text-sm">
           Card summary
           <textarea
-            className="min-h-[72px] rounded border border-border bg-background px-3 py-2"
+            className="min-h-[72px] rounded-none border border-border bg-background px-3 py-2"
             value={form.description ?? ""}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
@@ -159,7 +159,7 @@ export function EventsAdmin() {
         <label className="grid gap-1 text-sm">
           Detail text
           <textarea
-            className="min-h-[96px] rounded border border-border bg-background px-3 py-2"
+            className="min-h-[96px] rounded-none border border-border bg-background px-3 py-2"
             value={form.detail_text ?? ""}
             onChange={(e) => setForm((f) => ({ ...f, detail_text: e.target.value }))}
           />
@@ -167,7 +167,7 @@ export function EventsAdmin() {
         <label className="grid gap-1 text-sm">
           Poster image URL
           <input
-            className="rounded border border-border bg-background px-3 py-2"
+            className="rounded-none border border-border bg-background px-3 py-2"
             value={form.image_url ?? ""}
             onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
             placeholder="/media/pane-event.jpg"
@@ -176,7 +176,7 @@ export function EventsAdmin() {
         <label className="grid gap-1 text-sm">
           Ticket URL
           <input
-            className="rounded border border-border bg-background px-3 py-2"
+            className="rounded-none border border-border bg-background px-3 py-2"
             value={form.ticket_url ?? ""}
             onChange={(e) => setForm((f) => ({ ...f, ticket_url: e.target.value }))}
           />
@@ -184,7 +184,7 @@ export function EventsAdmin() {
         <label className="grid gap-1 text-sm">
           Tags (comma-separated)
           <input
-            className="rounded border border-border bg-background px-3 py-2"
+            className="rounded-none border border-border bg-background px-3 py-2"
             value={(form.tags ?? []).join(", ")}
             onChange={(e) =>
               setForm((f) => ({
@@ -199,7 +199,7 @@ export function EventsAdmin() {
         </label>
         <label className="flex items-center gap-2 text-sm">
           <select
-            className="rounded border border-border bg-background px-3 py-2"
+            className="rounded-none border border-border bg-background px-3 py-2"
             value={form.status ?? "published"}
             onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as LiveEvent["status"] }))}
           >
@@ -209,11 +209,11 @@ export function EventsAdmin() {
           </select>
         </label>
         <div className="flex gap-2">
-          <button type="submit" className="rounded bg-primary px-4 py-2 text-primary-foreground" disabled={saveMut.isPending}>
+          <button type="submit" className="rounded-none bg-primary px-4 py-2 text-primary-foreground" disabled={saveMut.isPending}>
             {form.id ? "Update event" : "Create event"}
           </button>
           {form.id ? (
-            <button type="button" className="rounded border border-border px-4 py-2" onClick={() => setForm(emptyForm())}>
+            <button type="button" className="rounded-none border border-border px-4 py-2" onClick={() => setForm(emptyForm())}>
               Cancel edit
             </button>
           ) : null}
@@ -234,12 +234,12 @@ export function EventsAdmin() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <button type="button" className="rounded border border-border px-3 py-1" onClick={() => setForm(ev)}>
+                <button type="button" className="rounded-none border border-border px-3 py-1" onClick={() => setForm(ev)}>
                   Edit
                 </button>
                 <button
                   type="button"
-                  className="rounded border border-destructive px-3 py-1 text-destructive"
+                  className="rounded-none border border-destructive px-3 py-1 text-destructive"
                   onClick={() => {
                     if (confirm(`Delete “${ev.title}”?`)) deleteMut.mutate(ev.id);
                   }}

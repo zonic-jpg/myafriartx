@@ -136,7 +136,7 @@ function ReelPage() {
               }}
               className="max-h-[75vh] max-w-[90vw] object-contain"
             />
-            <span className="absolute left-4 top-4 rounded bg-white/10 px-2 py-1 text-[10px] uppercase tracking-wider text-white/80">
+            <span className="absolute left-4 top-4 rounded-none bg-white/10 px-2 py-1 text-[10px] uppercase tracking-wider text-white/80">
               Sponsored
             </span>
             {current.sponsor.headline && (

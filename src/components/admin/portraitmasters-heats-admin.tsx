@@ -111,7 +111,7 @@ function HeatCard({ h, season, now, votingOn, seasonStreaming, reload }: { h: Pm
           <div className="text-sm">
             <span className="font-medium">Sitter's picture</span>
             <div className="mt-1 flex items-center gap-2">
-              {f.sitter.image_url ? <img src={f.sitter.image_url} alt="" className="h-14 w-12 rounded border border-border object-cover" /> : null}
+              {f.sitter.image_url ? <img src={f.sitter.image_url} alt="" className="h-14 w-12 rounded-none border border-border object-cover" /> : null}
               <label className={`${btnGhost} cursor-pointer`}>{f.sitter.image_url ? "Change" : "Choose picture"}<input type="file" accept="image/*" className="sr-only" disabled={!!busy} onChange={(e) => upload(e.target.files?.[0], (u) => setSitter({ image_url: u }))} /></label>
             </div>
             <span className="mt-1 block text-xs text-muted-foreground">Only with the sitter's written agreement.</span>
@@ -120,7 +120,7 @@ function HeatCard({ h, season, now, votingOn, seasonStreaming, reload }: { h: Pm
             <span className="font-medium">Reference photographs of the pose (up to 3)</span>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               {f.reference_photos.map((u, i) => (
-                <label key={i} className={`${btnGhost} cursor-pointer`}>{u ? <img src={u} alt="" className="h-10 w-8 rounded object-cover" /> : `Photo ${i + 1}`}<input type="file" accept="image/*" className="sr-only" disabled={!!busy} onChange={(e) => upload(e.target.files?.[0], (url) => set({ reference_photos: f.reference_photos.map((x, j) => (j === i ? url : x)) }))} /></label>
+                <label key={i} className={`${btnGhost} cursor-pointer`}>{u ? <img src={u} alt="" className="h-10 w-8 rounded-none object-cover" /> : `Photo ${i + 1}`}<input type="file" accept="image/*" className="sr-only" disabled={!!busy} onChange={(e) => upload(e.target.files?.[0], (url) => set({ reference_photos: f.reference_photos.map((x, j) => (j === i ? url : x)) }))} /></label>
               ))}
             </div>
             <span className="mt-1 block text-xs text-muted-foreground">Shown to everyone once the heat starts, for painters on a weak connection.</span>

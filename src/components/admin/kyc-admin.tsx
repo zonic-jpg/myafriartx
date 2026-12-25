@@ -55,7 +55,7 @@ export function KycAdmin() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`rounded px-2 py-1 capitalize ${filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+              className={`rounded-none px-2 py-1 capitalize ${filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
             >
               {f}
             </button>
@@ -82,7 +82,7 @@ export function KycAdmin() {
               )}
             </div>
             <span
-              className={`rounded px-2 py-0.5 text-xs uppercase tracking-wide ${
+              className={`rounded-none px-2 py-0.5 text-xs uppercase tracking-wide ${
                 r.status === "verified"
                   ? "bg-emerald-500/15 text-emerald-700"
                   : r.status === "pending"
@@ -97,7 +97,7 @@ export function KycAdmin() {
           {r.status === "pending" && (
             <>
               <input
-                className="mt-3 w-full rounded border border-border bg-background px-3 py-2 text-sm"
+                className="mt-3 w-full rounded-none border border-border bg-background px-3 py-2 text-sm"
                 placeholder="Rejection reason (required to reject — shown to the member)"
                 value={reasons[r.user_id] ?? ""}
                 onChange={(e) => setReasons((n) => ({ ...n, [r.user_id]: e.target.value }))}
@@ -107,7 +107,7 @@ export function KycAdmin() {
                   <button
                     type="button"
                     onClick={() => viewDocument(r.user_id)}
-                    className="rounded border border-border px-3 py-1.5 text-xs hover:bg-muted"
+                    className="rounded-none border border-border px-3 py-1.5 text-xs hover:bg-muted"
                   >
                     View document
                   </button>
@@ -115,14 +115,14 @@ export function KycAdmin() {
                 <button
                   type="button"
                   onClick={() => review(r.user_id, "verified")}
-                  className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
+                  className="rounded-none bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
                 >
                   Approve
                 </button>
                 <button
                   type="button"
                   onClick={() => review(r.user_id, "rejected")}
-                  className="rounded bg-destructive px-3 py-1.5 text-xs font-medium text-white"
+                  className="rounded-none bg-destructive px-3 py-1.5 text-xs font-medium text-white"
                 >
                   Reject
                 </button>

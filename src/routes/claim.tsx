@@ -113,7 +113,7 @@ function ClaimPage() {
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {existing.map((i) => (
                     <div key={i.id} className="text-xs" data-claim-item={i.id} data-claim-item-status={i.status}>
-                      <img src={i.image_url} alt={i.title || "Your work"} loading="lazy" className="aspect-square w-full rounded border border-border object-cover" />
+                      <img src={i.image_url} alt={i.title || "Your work"} loading="lazy" className="aspect-square w-full rounded-none border border-border object-cover" />
                       <p className="mt-1 font-medium [overflow-wrap:anywhere]">{i.title}</p>
                       <p className="text-muted-foreground">{[mediumLabel(i.medium), i.year, money(i)].filter(Boolean).join(" · ")}</p>
                       <p className="mt-0.5 font-medium">{STATUS_WORD[i.status] || i.status}</p>
@@ -134,7 +134,7 @@ function ClaimPage() {
               <div className="mt-3 space-y-4">
                 {picks.map((p, idx) => (
                   <div key={p.key} className="flex flex-col gap-3 rounded-md border border-border p-3 sm:flex-row" data-claim-pick={idx + 1}>
-                    <img src={p.preview} alt={`Photo ${idx + 1}`} className="h-36 w-full rounded object-cover sm:w-32" />
+                    <img src={p.preview} alt={`Photo ${idx + 1}`} className="h-36 w-full rounded-none object-cover sm:w-32" />
                     <div className="grid flex-1 grid-cols-2 gap-2">
                       <input className={`${input} col-span-2`} data-claim-pick-title aria-label={`Title of work ${idx + 1}`} placeholder="Title of the work (needed)" maxLength={160} value={p.title} onChange={(e) => setPick(p.key, "title", e.target.value)} />
                       <select className={`${input} col-span-2`} data-claim-pick-medium aria-label={`Medium of work ${idx + 1}`} value={p.medium} onChange={(e) => setPick(p.key, "medium", e.target.value)}>

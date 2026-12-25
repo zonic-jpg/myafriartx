@@ -56,7 +56,7 @@ export function DisputeThread({ disputeId, viewer }: { disputeId: string; viewer
   const lastFromOther = msgs && msgs.length > 0 && msgs[msgs.length - 1].sender_role !== viewer;
 
   return (
-    <div className="mt-3 rounded border border-border">
+    <div className="mt-3 rounded-none border border-border">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -65,7 +65,7 @@ export function DisputeThread({ disputeId, viewer }: { disputeId: string; viewer
         <span>
           Messages{count ? ` (${count})` : ""}
           {lastFromOther && !open && (
-            <span className="ml-2 rounded bg-primary px-1.5 py-0.5 text-[10px] normal-case text-primary-foreground">
+            <span className="ml-2 rounded-none bg-primary px-1.5 py-0.5 text-[10px] normal-case text-primary-foreground">
               New reply
             </span>
           )}

@@ -206,7 +206,7 @@ export function ArtistCsvImport({ onDone }: { onDone: () => void }) {
           <p className="text-sm">
             <b>{fileName}</b>: {fresh} new · {dup} already exist or repeated · {bad} problems
           </p>
-          <div className="max-h-56 overflow-auto rounded border border-border text-xs">
+          <div className="max-h-56 overflow-auto rounded-none border border-border text-xs">
             <table className="w-full">
               <thead>
                 <tr className="text-left">

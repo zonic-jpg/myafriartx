@@ -173,7 +173,7 @@ export function AiChatPanel({
         onClick={onClose}
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
       />
-      <div className="relative flex h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-background shadow-2xl sm:h-[78vh] sm:rounded-2xl">
+      <div className="relative flex h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-none bg-background shadow-2xl sm:h-[78vh] sm:rounded-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <div className="flex items-center gap-2">

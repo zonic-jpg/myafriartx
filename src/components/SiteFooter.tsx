@@ -72,7 +72,7 @@ export default function SiteFooter({ content = DEFAULT }: { content?: typeof DEF
 
       {open && <div className="fixed inset-0 z-[88] bg-black/40" onClick={() => setOpen(null)} />}
       <section
-        className={`fixed inset-x-0 bottom-0 z-[92] max-h-[82vh] overflow-auto rounded-t-2xl border-t border-neutral-200 bg-white shadow-2xl transition-transform duration-300 ${open ? "translate-y-0" : "translate-y-full"}`}
+        className={`fixed inset-x-0 bottom-0 z-[92] max-h-[82vh] overflow-auto rounded-none border-t border-neutral-200 bg-white shadow-2xl transition-transform duration-300 ${open ? "translate-y-0" : "translate-y-full"}`}
       >
         <button
           onClick={() => setOpen(null)}

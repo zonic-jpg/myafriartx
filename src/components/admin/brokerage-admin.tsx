@@ -67,7 +67,7 @@ export function BrokerageAdmin() {
             </span>
           </div>
           <textarea
-            className="mt-3 w-full rounded border border-border bg-background px-3 py-2 text-sm"
+            className="mt-3 w-full rounded-none border border-border bg-background px-3 py-2 text-sm"
             rows={2}
             placeholder="Admin notes"
             value={notes[String(r.id)] ?? ""}
@@ -86,7 +86,7 @@ export function BrokerageAdmin() {
               <button
                 key={s}
                 type="button"
-                className="rounded border border-border px-2 py-1 text-xs capitalize hover:bg-muted"
+                className="rounded-none border border-border px-2 py-1 text-xs capitalize hover:bg-muted"
                 onClick={() => setStatus(String(r.id), s)}
               >
                 {s}
@@ -94,7 +94,7 @@ export function BrokerageAdmin() {
             ))}
             <button
               type="button"
-              className="rounded bg-primary px-3 py-1 text-xs text-primary-foreground"
+              className="rounded-none bg-primary px-3 py-1 text-xs text-primary-foreground"
               onClick={() => issueCert(String(r.id))}
             >
               Issue certificate

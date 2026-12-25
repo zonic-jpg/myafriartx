@@ -22,7 +22,7 @@ const REJECT_REASONS = [
 const input = "w-full min-w-0 rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 const btn = "inline-flex min-h-9 items-center rounded-md border border-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50";
 const btnPrimary = "inline-flex min-h-9 items-center rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50";
-const chip = "mr-1 inline-block rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide";
+const chip = "mr-1 inline-block rounded-none border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide";
 const when = (t: string | null) => (t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
 export function ArtistLoaderAdmin() {
@@ -98,7 +98,7 @@ function DraftCard({ d, run, busy }: { d: LoaderDraft; run: Run; busy: boolean }
   const fields = () => ({ ...f, title: f.title.trim() || (d.flags.includes("no_title") ? "" : d.title ?? "") });
   return (
     <div className="flex gap-3 rounded-md border border-border p-2" data-loader-draft={d.id} data-loader-draft-status={d.status}>
-      <a href={d.image_url} target="_blank" rel="noreferrer" className="shrink-0"><img src={d.image_url} alt={d.title || "Draft work"} loading="lazy" className="h-28 w-24 rounded object-cover" /></a>
+      <a href={d.image_url} target="_blank" rel="noreferrer" className="shrink-0"><img src={d.image_url} alt={d.title || "Draft work"} loading="lazy" className="h-28 w-24 rounded-none object-cover" /></a>
       <div className="min-w-0 flex-1 space-y-1.5">
         <div>{d.status === "approved" && <span className={`${chip} border-primary`}>Approved</span>}{d.flags.map((x) => <span key={x} className={chip}>{FLAG_WORDS[x] ?? x}</span>)}</div>
         <input className={input} data-loader-draft-title aria-label="Title" placeholder={d.flags.includes("no_title") ? "Title (needed)" : "Title"} maxLength={160} value={f.title} onChange={(e) => set("title", e.target.value)} />

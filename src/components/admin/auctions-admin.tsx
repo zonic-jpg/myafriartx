@@ -138,7 +138,7 @@ export function AuctionsAdmin() {
           <div className="text-sm" data-auction-picture>
             <label htmlFor="auction-lot-picture-link">Picture (optional)</label>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              {form.imageUrl ? <img src={form.imageUrl} alt="" className="h-14 w-14 rounded border border-border object-cover" data-auction-picture-preview /> : null}
+              {form.imageUrl ? <img src={form.imageUrl} alt="" className="h-14 w-14 rounded-none border border-border object-cover" data-auction-picture-preview /> : null}
               <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-border px-4 py-2 text-sm font-medium">
                 {uploading ? "Uploading…" : form.imageUrl ? "Choose another picture" : "Upload from this device"}
                 <input
@@ -255,11 +255,11 @@ export function AuctionsAdmin() {
                     </td>
                     <td className="px-3 py-2 text-right">
                       {l.status === "live" ? (
-                        <button type="button" disabled={busy} onClick={() => act(() => closeFn({ data: { id: l.id } }), "Bidding closed")} className="rounded border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-60">
+                        <button type="button" disabled={busy} onClick={() => act(() => closeFn({ data: { id: l.id } }), "Bidding closed")} className="rounded-none border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-60">
                           End bidding now
                         </button>
                       ) : l.status !== "sold" ? (
-                        <button type="button" disabled={busy} onClick={() => act(() => relistFn({ data: { id: l.id, days: Number(relistDays) || 3 } }), "Lot reopened for bidding")} className="rounded border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-60">
+                        <button type="button" disabled={busy} onClick={() => act(() => relistFn({ data: { id: l.id, days: Number(relistDays) || 3 } }), "Lot reopened for bidding")} className="rounded-none border border-border px-2 py-1 text-xs hover:bg-muted disabled:opacity-60">
                           Reopen for bidding
                         </button>
                       ) : null}

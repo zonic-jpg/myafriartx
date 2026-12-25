@@ -97,7 +97,7 @@ function DisputesPage() {
                   </p>
                 </div>
                 <span
-                  className={`rounded px-2 py-0.5 text-xs uppercase tracking-wide ${
+                  className={`rounded-none px-2 py-0.5 text-xs uppercase tracking-wide ${
                     p.status === "refunded"
                       ? "bg-sky-500/15 text-sky-700"
                       : "bg-emerald-500/15 text-emerald-700"
@@ -108,7 +108,7 @@ function DisputesPage() {
               </div>
 
               {p.dispute ? (
-                <div className="mt-3 rounded border border-border bg-muted/40 p-3">
+                <div className="mt-3 rounded-none border border-border bg-muted/40 p-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Dispute · {p.dispute.status}
                   </p>

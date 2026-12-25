@@ -45,14 +45,14 @@ export function ArtistPageChangesAdmin({ onChange }: { onChange?: () => void }) 
             <p className="text-sm font-medium">{c.name} <span className="font-normal text-muted-foreground">· {c.code} · sent {day(c.at)}</span></p>
             {c.bio_new ? (
               <div className="mt-3 grid gap-3 md:grid-cols-2">
-                <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">On the page now</p><p className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 text-sm" data-apc-now>{c.bio_now || "Nothing yet"}</p></div>
-                <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Asked for</p><p className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-background p-2 text-sm ring-1 ring-border" data-apc-new>{c.bio_new}</p></div>
+                <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">On the page now</p><p className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-none bg-muted/50 p-2 text-sm" data-apc-now>{c.bio_now || "Nothing yet"}</p></div>
+                <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Asked for</p><p className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-none bg-background p-2 text-sm ring-1 ring-border" data-apc-new>{c.bio_new}</p></div>
               </div>
             ) : null}
             {c.portrait_new ? (
               <div className="mt-3 flex flex-wrap items-end gap-4">
-                <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Portrait now</p><div className="mt-1 h-28 w-28 overflow-hidden rounded bg-muted">{c.portrait_now ? <img src={c.portrait_now} alt="" className="h-full w-full object-cover" /> : null}</div></div>
-                <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Asked for</p><div className="mt-1 h-28 w-28 overflow-hidden rounded bg-muted ring-1 ring-border"><img src={c.portrait_new} alt="" className="h-full w-full object-cover" data-apc-portrait /></div></div>
+                <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Portrait now</p><div className="mt-1 h-28 w-28 overflow-hidden rounded-none bg-muted">{c.portrait_now ? <img src={c.portrait_now} alt="" className="h-full w-full object-cover" /> : null}</div></div>
+                <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Asked for</p><div className="mt-1 h-28 w-28 overflow-hidden rounded-none bg-muted ring-1 ring-border"><img src={c.portrait_new} alt="" className="h-full w-full object-cover" data-apc-portrait /></div></div>
               </div>
             ) : null}
             <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -412,7 +412,7 @@ function StudioInner() {
             {isLoading ? (
               <div className="grid grid-cols-3 gap-2">
                 {Array.from({ length: 9 }).map((_, i) => (
-                  <Skeleton key={i} className="aspect-square w-full rounded" />
+                  <Skeleton key={i} className="aspect-square w-full rounded-none" />
                 ))}
               </div>
             ) : (
@@ -431,7 +431,7 @@ function StudioInner() {
                               : picked,
                         )
                       }
-                      className={`group relative aspect-square overflow-hidden rounded border ${on ? "border-primary ring-2 ring-primary" : "border-border"}`}
+                      className={`group relative aspect-square overflow-hidden rounded-none border ${on ? "border-primary ring-2 ring-primary" : "border-border"}`}
                       title={`${a.title} — ${artistName(a.artist_id)}`}
                     >
                       {a.image_url ? (
@@ -547,7 +547,7 @@ function StudioInner() {
                   <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-primary" />
                   <span className="font-medium text-foreground">{progressLabel}</span>
                 </div>
-                <div className="mt-2 h-1 w-full overflow-hidden rounded bg-muted">
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-none bg-muted">
                   <div
                     className="h-full bg-primary transition-all"
                     style={{ width: `${Math.min(95, 10 + elapsed * 1.1)}%` }}

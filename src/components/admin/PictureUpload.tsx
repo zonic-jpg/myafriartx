@@ -17,7 +17,7 @@ export function PictureUpload({ value, onChange, name, wide }: { value: string; 
   };
   return (
     <div className="flex flex-wrap items-center gap-2" data-pm-picture={name}>
-      {value ? <img src={value} alt="" className={`${wide ? "h-14 w-24" : "h-12 w-12"} rounded border border-border bg-background object-contain`} /> : null}
+      {value ? <img src={value} alt="" className={`${wide ? "h-14 w-24" : "h-12 w-12"} rounded-none border border-border bg-background object-contain`} /> : null}
       <label className={`${btnGhost} cursor-pointer`} aria-disabled={busy}>
         {busy ? "Uploading…" : value ? "Change picture" : "Choose a picture from this device"}
         <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} data-pm-picture-file={name}
