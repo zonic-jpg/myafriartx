@@ -1,6 +1,6 @@
 import { mediumKey, mediumLabel, mediumMatches } from "@/lib/mediums";
 import { africanCountry, canonicalCountry, sameCountry } from "@/lib/countries";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, stripSearchParams } from "@tanstack/react-router";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -81,8 +81,24 @@ const landingSearchSchema = z.object({
   price: fallback(numRange, null).default(null),
 });
 
+const LANDING_DEFAULTS = {
+  q: "",
+  scope: "all" as const,
+  focus: "catalogue" as const,
+  countries: [] as string[],
+  mediums: [] as string[],
+  genders: [] as string[],
+  cities: [] as string[],
+  artists: [] as string[],
+  age: null,
+  price: null,
+};
+
 export const Route = createFileRoute("/")({
   validateSearch: zodValidator(landingSearchSchema),
+  // Leave untouched filters out of the address. Without this the home page answered every first visit with a
+  // redirect to a long address full of empty filters, which cost a second round trip before anything showed.
+  search: { middlewares: [stripSearchParams(LANDING_DEFAULTS)] },
   head: () => ({
     meta: [
       { title: "MyAfriArt — Discover, Buy, Bid & Stage African Art" },
