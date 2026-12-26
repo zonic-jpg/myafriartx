@@ -86,7 +86,30 @@ async function resolveAuthoritativeAmountNgn(
       .maybeSingle();
     if (error || !lot) throw new Error("Lot not found");
     // Only a SOLD lot, only by its winner, only once; hammer + buyer's premium.
-    return settlementChargeNgn(lot, userId);
+    const total = settlementChargeNgn(lot, userId);
+    // A deposit the winner holds counts towards the total. If that cannot be checked, the full total is charged.
+    try {
+      const { data: d, error: e2 } = await admin.rpc("auction_settlement_due", { p_lot: lotId, p_user: userId, p_total: total });
+      const due = Number((d as { due?: number } | null)?.due);
+      if (!e2 && Number.isFinite(due) && due >= 0 && due <= total) {
+        if (due === 0) throw new Error("DEPOSIT_COVERS");
+        return Math.round(due);
+      }
+    } catch (x) {
+      if ((x as Error)?.message === "DEPOSIT_COVERS") throw new Error("Your deposit covers this lot. Choose Settle from my deposit.");
+    }
+    return total;
+  }
+
+  // A refundable bidding deposit: the bidder chooses a limit, the database works out the deposit.
+  if (purpose === "auction_deposit") {
+    const limit = Number(metadata.limit_ngn);
+    if (!Number.isInteger(limit) || limit <= 0) throw new Error("Choose a bidding limit");
+    const { data: amount, error } = await admin.rpc("auction_deposit_quote", { p_user: userId, p_limit: limit });
+    if (error) throw new Error(/^[A-Z][^{}<>]{3,240}$/.test(error.message || "") ? error.message : "The deposit could not be worked out. Please try again.");
+    const n = Number(amount);
+    if (!Number.isFinite(n) || n <= 0) throw new Error("The deposit could not be worked out. Please try again.");
+    return Math.round(n);
   }
 
   if (purpose === "service_access") {
@@ -251,6 +274,7 @@ export const initializePayment = createServerFn({ method: "POST" })
         purpose: z.enum([
           "artwork_purchase",
           "auction_settlement",
+          "auction_deposit",
           "brokerage_fee",
           "collateral_fee",
           "service_access",

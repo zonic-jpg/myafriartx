@@ -149,7 +149,22 @@ export const getAuctionWinCheckout = createServerFn({ method: "POST" })
 
     const { hammer, premium, total } = buyersPremium(Math.round(Number(lot.current_bid)));
 
-    return { lotId: lot.id, hammer, premium, total, title: lot.title };
+    // A deposit the winner holds counts towards the total. If the check cannot be made, the full total stands.
+    let deposit = 0;
+    let due = total;
+    try {
+      const { data: d } = await ((await __get_admin()) as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown }> })
+        .rpc("auction_settlement_due", { p_lot: lot.id, p_user: context.userId, p_total: total });
+      const o = d as { deposit?: number; due?: number } | null;
+      if (o && Number.isFinite(Number(o.due)) && Number(o.due) >= 0 && Number(o.due) <= total) {
+        due = Math.round(Number(o.due));
+        deposit = Math.max(0, Math.round(Number(o.deposit) || 0));
+      }
+    } catch {
+      /* full total */
+    }
+
+    return { lotId: lot.id, hammer, premium, total, deposit, due, title: lot.title };
   });
 
 // ============================================================

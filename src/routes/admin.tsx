@@ -39,6 +39,7 @@ import { ServicePricingAdmin } from "@/components/admin/service-pricing-admin";
 import { PlanSettingsAdmin } from "@/components/admin/PlanSettingsAdmin";
 import { KycAdmin } from "@/components/admin/kyc-admin";
 import { AuctionsAdmin } from "@/components/admin/auctions-admin";
+import { AuctionDepositsAdmin } from "@/components/admin/AuctionDepositsAdmin";
 import { PayoutsAdmin } from "@/components/admin/payouts-admin";
 import { ArtistAccountsAdmin } from "@/components/admin/ArtistAccountsAdmin";
 import { ReelLeaversAdmin } from "@/components/admin/ReelLeaversAdmin";
@@ -347,7 +348,7 @@ function AdminInner({ isOwner }: { isOwner: boolean }) {
             {tab === "buyback" && <BuybackAdmin />}
             {tab === "certificates" && <CertificatesAdmin />}
             {tab === "collateral" && <CollateralAdminPanel />}
-            {tab === "auctions" && <AuctionsAdmin />}
+            {tab === "auctions" && <><AuctionsAdmin /><AuctionDepositsAdmin /></>}
             {tab === "kyc" && <KycAdmin />}
             {tab === "disputes" && <DisputesAdmin />}
             {tab === "pricing" && <><PlanSettingsAdmin /><ServicePricingAdmin /></>}

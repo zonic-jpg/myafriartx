@@ -33,6 +33,9 @@ function CheckoutCallback() {
         <Link to="/" className="underline">
           Return home
         </Link>
+        <Link to="/auction" className="underline" data-callback-auction>
+          Back to the auction
+        </Link>
         <Link to="/buyback" className="underline">
           My buyback deals
         </Link>

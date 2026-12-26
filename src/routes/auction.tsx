@@ -14,6 +14,8 @@ import {
   getAuctionWinCheckout,
 } from "@/lib/auction.functions";
 import { initializePayment } from "@/lib/payments.functions";
+import { BidderLimit } from "@/components/BidderLimit";
+import { dueAfterDeposit, fetchStanding, settleFromDeposit, type Standing } from "@/lib/auction-standing";
 import { localImageForKey } from "@/lib/local-image-assets";
 import {
   type Lot,
@@ -51,6 +53,12 @@ function AuctionFloor() {
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  // The bidder's limit and deposits. Only shown, and only enforced, while the team has deposits switched on.
+  const { data: standing, refetch: refetchStanding } = useQuery({
+    queryKey: ["auction-standing", userId],
+    queryFn: () => fetchStanding(),
+    refetchInterval: 30_000,
+  });
   const [displayName, setDisplayName] = useState("You");
 
   useEffect(() => {
@@ -115,6 +123,7 @@ function AuctionFloor() {
         <p className="p-8 text-center text-muted-foreground">Loading lots…</p>
       ) : !open ? (
         <>
+        <BidderLimit standing={standing} onChanged={() => refetchStanding()} />
         {toPay.map((l) => (
           <div
             key={`won-${l.id}`}
@@ -184,7 +193,9 @@ function AuctionFloor() {
           userId={userId}
           displayName={displayName}
           onBack={() => setOpenId(null)}
-          onRefresh={() => refetch()}
+          onRefresh={() => { refetch(); refetchStanding(); }}
+          standing={standing ?? null}
+          onStanding={() => refetchStanding()}
         />
       )}
       </ServiceGate>
@@ -201,12 +212,16 @@ function LotDetail({
   displayName,
   onBack,
   onRefresh,
+  standing,
+  onStanding,
 }: {
   lot: LotRow;
   userId: string | null;
   displayName: string;
   onBack: () => void;
   onRefresh: () => void;
+  standing: Standing | null;
+  onStanding: () => void;
 }) {
   const qc = useQueryClient();
   const fetchBids = useServerFn(listLotBids);
@@ -255,6 +270,8 @@ function LotDetail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settling, lot.id]);
   const won = lot.status === "sold" && !!leading;
+  // What the winner still has to pay once the deposit they hold is counted.
+  const owed = dueAfterDeposit(prem.total, standing?.deposits_on || (standing?.held_ngn ?? 0) > 0 ? standing?.held_ngn : 0);
 
   const submit = async () => {
     if (!userId) {
@@ -271,6 +288,7 @@ function LotDetail({
           : "Bid placed successfully.",
       );
       onRefresh();
+      onStanding();
       qc.invalidateQueries({ queryKey: ["auction-bids", lot.id] });
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Bid failed");
@@ -284,10 +302,18 @@ function LotDetail({
     setBusy(true);
     try {
       const win = await winCheckout({ data: { lotId: lot.id } });
+      // A deposit that covers the whole amount settles the lot with no second payment.
+      if (win.due === 0) {
+        const r = await settleFromDeposit(lot.id);
+        if (!r.ok) throw new Error(r.message);
+        setMsg("Paid from your deposit. This painting is yours.");
+        onRefresh();
+        return;
+      }
       const pay = await payFn({
         data: {
           purpose: "auction_settlement",
-          amountNgn: win.total,
+          amountNgn: win.due,
           metadata: { lot_id: lot.id, title: win.title },
         },
       });
@@ -369,6 +395,10 @@ function LotDetail({
               </>
             )}
 
+            {!closed && lot.status === "live" && (
+              <div className="mt-4"><BidderLimit standing={standing} onChanged={onStanding} /></div>
+            )}
+
             {settling && (
               <div className="ld-msg" data-auction-outcome="settling">
                 Bidding has closed. Confirming the result…
@@ -385,11 +415,12 @@ function LotDetail({
                   onClick={payHammer}
                   data-auction-pay
                 >
-                  {busy ? "Opening payment…" : `Pay for painting (${money(prem.total)})`}
+                  {busy ? "Opening payment…" : owed.due === 0 ? "Settle from my deposit" : `Pay for painting (${money(owed.due)})`}
                 </button>
                 <p className="mt-2 text-xs opacity-80">
                   Winning bid {money(prem.hammer)} plus {Math.round(BUYERS_PREMIUM * 100)}% buyer&apos;s premium{" "}
                   {money(prem.premium)}.{" "}
+                  {owed.deposit > 0 ? <span data-auction-deposit-used>Less your deposit of {money(owed.deposit)}. </span> : null}
                   {lot.paymentDueAt
                     ? `Please pay by ${payBy(lot.paymentDueAt)}. After that the lot is released.`
                     : ""}
