@@ -1166,6 +1166,7 @@ function Landing() {
                 src={bustImageUrl(paneImageFor(heroPane), PANE_ASSET_VERSION)}
                 alt={heroPane.title}
                 loading="eager"
+                fetchPriority="high"
                 decoding="async"
                 onError={(e) => { if (e.currentTarget.src !== artistDefault) e.currentTarget.src = artistDefault; }}
                 className="absolute inset-0 h-full w-full object-cover"
