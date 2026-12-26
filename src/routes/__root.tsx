@@ -1,4 +1,5 @@
 import { useEffect as useFormHelpers } from "react";
+import { LaterTray } from "@/components/later/LaterTray";
 import SiteFooter from "../components/SiteFooter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -159,6 +160,7 @@ function RootComponent() {
           <PasswordRecovery brand="MyAfriArt" />
         </ApprovalGate>
         {!inAdmin && <SiteFooter />}
+        {!inAdmin && <LaterTray />}
         <NotifyAutoOpen />
         <Toaster richColors position="top-center" />
       </ErrorBoundary>

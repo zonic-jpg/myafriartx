@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArtistSaves } from "@/components/later/ArtistSaves";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -221,6 +222,7 @@ function Inner({ seed }: { seed: { name: string; country: string; claim: string 
           <div className="rounded-lg bg-white p-2 text-black sm:p-3"><InsightsReport config={ARTIST_REPORT} /></div>
         </section>
       ) : null}
+      {profile?.linked ? <ArtistSaves /> : null}
       <section className={card} data-artist-plans id="plans">
         <div className="rounded-lg bg-white p-2 text-black sm:p-3"><PlanCompare config={plans} /></div>
       </section>

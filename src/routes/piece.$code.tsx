@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { SaveForLater } from "@/components/later/SaveForLater";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -179,6 +180,10 @@ function PieceDetailPage() {
                 </Link>
               )}
             </div>
+          )}
+
+          {p.lifecycle_status !== "sold" && p.content_source !== "mock" && (
+            <SaveForLater id={String(p.id)} code={String(p.short_code ?? code)} title={String(p.title ?? "this work")} artist={p.artist?.name ?? null} image={p.image_url ?? null} />
           )}
 
           {p.lifecycle_status !== "sold" && p.content_source !== "mock" && !(p.price != null && Number(p.price) > 0) && !p.is_pledged && (

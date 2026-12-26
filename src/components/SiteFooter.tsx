@@ -51,6 +51,9 @@ export default function SiteFooter({ content = DEFAULT }: { content?: typeof DEF
               {k === "faqs" ? "FAQ" : TITLES[k]}
             </button>
           ))}
+          <a href="/for-artists" data-footer-for-artists className="text-sm font-semibold text-neutral-500 hover:text-neutral-900">
+            What artists get
+          </a>
         </div>
         <div className="text-center">
           <p className="text-xs font-bold uppercase tracking-wide text-neutral-400 mb-2">Other ZonicMe products</p>

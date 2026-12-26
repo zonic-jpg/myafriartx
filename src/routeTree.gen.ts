@@ -13,6 +13,7 @@ import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as StopEmailsRouteImport } from './routes/stop-emails'
+import { Route as ForArtistsRouteImport } from './routes/for-artists'
 import { Route as RendersRouteImport } from './routes/renders'
 import { Route as PortraitmastersRouteImport } from './routes/portraitmasters'
 import { Route as NotifyRouteImport } from './routes/notify'
@@ -58,6 +59,11 @@ const StudioRoute = StudioRouteImport.update({
 const StopEmailsRoute = StopEmailsRouteImport.update({
   id: '/stop-emails',
   path: '/stop-emails',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForArtistsRoute = ForArtistsRouteImport.update({
+  id: '/for-artists',
+  path: '/for-artists',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RendersRoute = RendersRouteImport.update({
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/portraitmasters': typeof PortraitmastersRoute
   '/renders': typeof RendersRoute
   '/stop-emails': typeof StopEmailsRoute
+  '/for-artists': typeof ForArtistsRoute
   '/studio': typeof StudioRoute
   '/submit': typeof SubmitRoute
   '/verification': typeof VerificationRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/portraitmasters': typeof PortraitmastersRoute
   '/renders': typeof RendersRoute
   '/stop-emails': typeof StopEmailsRoute
+  '/for-artists': typeof ForArtistsRoute
   '/studio': typeof StudioRoute
   '/submit': typeof SubmitRoute
   '/verification': typeof VerificationRoute
@@ -272,6 +280,7 @@ export interface FileRoutesById {
   '/portraitmasters': typeof PortraitmastersRoute
   '/renders': typeof RendersRoute
   '/stop-emails': typeof StopEmailsRoute
+  '/for-artists': typeof ForArtistsRoute
   '/studio': typeof StudioRoute
   '/submit': typeof SubmitRoute
   '/verification': typeof VerificationRoute
@@ -306,6 +315,7 @@ export interface FileRouteTypes {
     | '/portraitmasters'
     | '/renders'
     | '/stop-emails'
+    | '/for-artists'
     | '/studio'
     | '/submit'
     | '/verification'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/portraitmasters'
     | '/renders'
     | '/stop-emails'
+    | '/for-artists'
     | '/studio'
     | '/submit'
     | '/verification'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/portraitmasters'
     | '/renders'
     | '/stop-emails'
+    | '/for-artists'
     | '/studio'
     | '/submit'
     | '/verification'
@@ -403,6 +415,7 @@ export interface RootRouteChildren {
   PortraitmastersRoute: typeof PortraitmastersRoute
   RendersRoute: typeof RendersRoute
   StopEmailsRoute: typeof StopEmailsRoute
+  ForArtistsRoute: typeof ForArtistsRoute
   StudioRoute: typeof StudioRoute
   SubmitRoute: typeof SubmitRoute
   VerificationRoute: typeof VerificationRoute
@@ -446,6 +459,13 @@ declare module '@tanstack/react-router' {
       path: '/stop-emails'
       fullPath: '/stop-emails'
       preLoaderRoute: typeof StopEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/for-artists': {
+      id: '/for-artists'
+      path: '/for-artists'
+      fullPath: '/for-artists'
+      preLoaderRoute: typeof ForArtistsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/renders': {
@@ -662,6 +682,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortraitmastersRoute: PortraitmastersRoute,
   RendersRoute: RendersRoute,
   StopEmailsRoute: StopEmailsRoute,
+  ForArtistsRoute: ForArtistsRoute,
   StudioRoute: StudioRoute,
   SubmitRoute: SubmitRoute,
   VerificationRoute: VerificationRoute,
