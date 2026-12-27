@@ -33,7 +33,7 @@ const STEPS: Record<Who, [string, string][]> = {
     ["What you pay", "Your winning bid plus the 20% auction fee. The full amount is on the Pay for painting button."],
     ["Pay within 3 days", "You have 72 hours from the end of the lot. The pay-by date and time are shown beside the button."],
     ["If you do not pay in time", "The work is released and is no longer held for you."],
-    ["After you pay", "The lot shows as paid, and it is yours."],
+    ["After you pay", "The lot shows as paid and the work is yours. We contact you about delivery."],
   ],
   artist: [
     ["Who chooses the works", "The MyAfriArt team selects the works for each sale."],
