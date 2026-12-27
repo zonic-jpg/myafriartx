@@ -540,11 +540,11 @@ function LotDetail({
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button type="button" data-max-open disabled={maxBusy}
                         onClick={() => { setMaxOpen(true); setMaxMsg(null); setMaxValue(String(Math.max(myMax ?? 0, min + increment(lot.currentBid || lot.startingBid)))); }}
-                        className="inline-flex min-h-10 items-center border border-foreground px-3 text-sm font-medium">
+                        className="inline-flex min-h-10 items-center border border-purple-700 bg-purple-50 px-3 text-sm font-semibold text-purple-900 disabled:opacity-60">
                         {myMax ? "Change my maximum" : "Set a maximum bid"}
                       </button>
                       {myMax ? (
-                        <button type="button" data-max-clear disabled={maxBusy} onClick={removeMax} className="inline-flex min-h-10 items-center border border-border px-3 text-sm">
+                        <button type="button" data-max-clear disabled={maxBusy} onClick={removeMax} className="inline-flex min-h-10 items-center border border-red-700 bg-red-50 px-3 text-sm font-semibold text-red-800 disabled:opacity-60">
                           Remove
                         </button>
                       ) : null}
@@ -559,7 +559,7 @@ function LotDetail({
                         Nobody else sees your maximum, not other bidders and not our team.
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <button type="button" data-max-set disabled={maxBusy} onClick={saveMax} className="inline-flex min-h-10 items-center bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-60">
+                        <button type="button" data-max-set disabled={maxBusy} onClick={saveMax} className="inline-flex min-h-10 items-center bg-purple-700 px-4 text-sm font-semibold text-white disabled:opacity-60">
                           {maxBusy ? "Saving…" : "Set maximum"}
                         </button>
                         <button type="button" data-max-cancel disabled={maxBusy} onClick={() => setMaxOpen(false)} className="inline-flex min-h-10 items-center border border-border px-3 text-sm">

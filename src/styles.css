@@ -526,7 +526,8 @@
   padding: 0 22px;
   border: 0;
   border-radius: 0;
-  background: #111;
+  /* The auction room's action colour: purple into rust into red. */
+  background: linear-gradient(90deg, #6d28d9 0%, #a8432a 55%, #c81e1e 100%);
   color: #fff;
   font-weight: 700;
   font-size: 15px;
@@ -558,16 +559,18 @@
 }
 .ld-premium {
   margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px dashed #ddd;
 }
+/* What the bidder would pay, as a bar that stands out from the rest of the panel. */
 .ld-row.total {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid #eee;
+  margin: 0;
+  padding: 12px 14px;
+  background: #4c1d95;
+  color: #fff;
+  font-weight: 600;
 }
 .ld-row.total b {
-  font-size: 18px;
+  font-size: 20px;
+  color: #fff;
 }
 .ld-history {
   margin-top: 18px;
