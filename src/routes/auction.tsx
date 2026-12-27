@@ -48,20 +48,23 @@ const owesPayment = (l: LotRow, myKey: string | null | undefined) =>
 
 function AuctionFloor() {
   const fetchLots = useServerFn(listAuctionLots);
+  const [lineUp, setLineUp] = useState(false);
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["auction-lots"],
     queryFn: () => fetchLots(),
-    refetchInterval: 15_000,
+    // With the live line up this is only a safety net. Without it, re-read every five seconds.
+    refetchInterval: lineUp ? 15_000 : 5_000,
   });
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const qc = useQueryClient();
   // Live room: the moment any bid lands, every open screen re-reads the lots and the bid history.
-  const { watching, announce } = useAuctionRoom(() => {
+  const { watching, connected, announce } = useAuctionRoom(() => {
     void refetch();
     void qc.invalidateQueries({ queryKey: ["auction-bids"] });
   });
+  useEffect(() => setLineUp(connected), [connected]);
   const { data: sale } = useQuery({ queryKey: ["auction-sale-name"], queryFn: () => saleName(), staleTime: 60_000 });
   // This bidder's own standing maximums (private to them).
   const { data: myMax, refetch: refetchMax } = useQuery({
@@ -277,6 +280,7 @@ function AuctionFloor() {
           myMax={myMax?.[open.id] ?? null}
           onMax={() => { void refetchMax(); }}
           announce={announce}
+          lineUp={lineUp}
         />
       )}
       </ServiceGate>
@@ -298,6 +302,7 @@ function LotDetail({
   myMax,
   onMax,
   announce,
+  lineUp,
 }: {
   lot: LotRow;
   userId: string | null;
@@ -310,6 +315,8 @@ function LotDetail({
   myMax: number | null;
   onMax: () => void;
   announce: (lotId: string) => void;
+  /** Whether the live line is up; without it the bid history re-reads more often. */
+  lineUp: boolean;
 }) {
   const qc = useQueryClient();
   const fetchBids = useServerFn(listLotBids);
@@ -326,7 +333,7 @@ function LotDetail({
   const { data: bidData } = useQuery({
     queryKey: ["auction-bids", lot.id],
     queryFn: () => fetchBids({ data: { lotId: lot.id } }),
-    refetchInterval: 10_000,
+    refetchInterval: lineUp ? 10_000 : 5_000,
   });
 
   const min = minNextBid(lot);

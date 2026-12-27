@@ -6,11 +6,13 @@ import { supabase } from "@/integrations/supabase/client";
 // The screen still re-reads on a timer underneath, so a dropped connection never leaves a bidder blind.
 
 /** Joins the room. Calls onChange when any bid lands; reports how many screens are in the room. */
-export function useAuctionRoom(onChange: (lotId: string | null) => void): { watching: number; announce: (lotId: string) => void } {
+export function useAuctionRoom(onChange: (lotId: string | null) => void): { watching: number; connected: boolean; announce: (lotId: string) => void } {
   const cb = useRef(onChange);
   cb.current = onChange;
   const chRef = useRef<any>(null);
   const [watching, setWatching] = useState(0);
+  // False while the live line is not up. The room then re-reads every few seconds instead.
+  const [connected, setConnected] = useState(false);
 
   useEffect(() => {
     let ch: any = null;
@@ -28,6 +30,7 @@ export function useAuctionRoom(onChange: (lotId: string | null) => void): { watc
         try { setWatching(Object.keys(ch.presenceState()).length); } catch { /* count stays as it was */ }
       });
       ch.subscribe((status: string) => {
+        setConnected(status === "SUBSCRIBED");
         if (status === "SUBSCRIBED") { try { void ch.track({ t: Date.now() }); } catch { /* not counted */ } }
       });
       chRef.current = ch;
@@ -41,7 +44,7 @@ export function useAuctionRoom(onChange: (lotId: string | null) => void): { watc
   const announce = (lotId: string) => {
     try { void chRef.current?.send({ type: "broadcast", event: "change", payload: { lot: lotId } }); } catch { /* the database announces it too */ }
   };
-  return { watching, announce };
+  return { watching, connected, announce };
 }
 
 /** A short two-note sound and, on phones that allow it, a buzz. Never throws. */
