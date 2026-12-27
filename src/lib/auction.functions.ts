@@ -133,6 +133,34 @@ export const placeAuctionBid = createServerFn({ method: "POST" })
     };
   });
 
+type MaxRpc = { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: { message: string } | null }> };
+
+/** Leave a maximum: the system then bids for this member, one step at a time, only as far as needed. */
+export const setAuctionMaxBid = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ lotId: z.string().uuid(), maxAmount: z.number().int().positive() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await (await __gate()).assertServiceAccess("auctions", context.userId, "Live auctions");
+    const { data: out, error } = await (context.supabase as unknown as MaxRpc).rpc("auction_set_max", {
+      p_lot: data.lotId,
+      p_max: data.maxAmount,
+    });
+    if (error) throw new Error(error.message);
+    const r = (out ?? {}) as { max?: number; leading?: boolean; current_bid?: number };
+    return { max: Number(r.max ?? data.maxAmount), leading: r.leading === true, currentBid: Number(r.current_bid ?? 0) };
+  });
+
+export const clearAuctionMaxBid = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ lotId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await (context.supabase as unknown as MaxRpc).rpc("auction_clear_max", { p_lot: data.lotId });
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
 export const getAuctionWinCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ lotId: z.string().uuid() }).parse(d))

@@ -5,14 +5,17 @@ import { SiteNav } from "@/components/SiteNav";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   listAuctionLots,
   listLotBids,
   placeAuctionBid,
   getAuctionWinCheckout,
+  setAuctionMaxBid,
+  clearAuctionMaxBid,
 } from "@/lib/auction.functions";
+import { useAuctionRoom, outbidSignal, readLeads, writeLeads, myMaxBids, saleName, niceBidError } from "@/lib/auction-live";
 import { initializePayment } from "@/lib/payments.functions";
 import { BidderLimit } from "@/components/BidderLimit";
 import { dueAfterDeposit, fetchStanding, settleFromDeposit, type Standing } from "@/lib/auction-standing";
@@ -53,6 +56,19 @@ function AuctionFloor() {
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const qc = useQueryClient();
+  // Live room: the moment any bid lands, every open screen re-reads the lots and the bid history.
+  const { watching, announce } = useAuctionRoom(() => {
+    void refetch();
+    void qc.invalidateQueries({ queryKey: ["auction-bids"] });
+  });
+  const { data: sale } = useQuery({ queryKey: ["auction-sale-name"], queryFn: () => saleName(), staleTime: 60_000 });
+  // This bidder's own standing maximums (private to them).
+  const { data: myMax, refetch: refetchMax } = useQuery({
+    queryKey: ["auction-my-max", userId],
+    queryFn: () => (userId ? myMaxBids() : Promise.resolve({} as Record<string, number>)),
+    refetchInterval: 60_000,
+  });
   // The bidder's limit and deposits. Only shown, and only enforced, while the team has deposits switched on.
   const { data: standing, refetch: refetchStanding } = useQuery({
     queryKey: ["auction-standing", userId],
@@ -92,17 +108,60 @@ function AuctionFloor() {
   }, [userId, lotIds]);
   const toPay = lots.filter((l) => owesPayment(l, myKeys[l.id]));
 
+  // Outbid alert. The screen remembers which lots this bidder was leading; when one of them is taken by
+  // someone else while it is still open, it says so at once, with a sound and one tap to bid again.
+  const [outbid, setOutbid] = useState<{ lotId: string; code: string; title: string; current: number; next: number } | null>(null);
+  const leadSig = lots.map((l) => `${l.id}:${l.leadingBidderId ?? ""}:${l.currentBid}:${l.status}`).join("|");
+  const keySig = Object.values(myKeys).join(",");
+  useEffect(() => {
+    if (!userId || !keySig) return;
+    const was = readLeads();
+    const now: Record<string, boolean> = {};
+    let hit: typeof outbid = null;
+    for (const l of lots) {
+      const k = myKeys[l.id];
+      if (!k) continue;
+      const leadingNow = l.leadingBidderId === k;
+      const stillOpen = l.status === "live" && Date.now() < l.endsAt;
+      if (was[l.id] && !leadingNow && stillOpen) hit = { lotId: l.id, code: l.code, title: l.title, current: l.currentBid, next: minNextBid(l) };
+      if (leadingNow && stillOpen) now[l.id] = true;
+    }
+    writeLeads(now);
+    if (hit) { setOutbid(hit); outbidSignal(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadSig, keySig, userId]);
+  // Clear the alert once the bidder is back in front on that lot, or the lot has closed.
+  useEffect(() => {
+    if (!outbid) return;
+    const l = lots.find((x) => x.id === outbid.lotId);
+    if (!l || l.status !== "live" || Date.now() >= l.endsAt || l.leadingBidderId === myKeys[l.id]) setOutbid(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadSig, keySig]);
+  useEffect(() => {
+    if (!outbid || typeof document === "undefined") return;
+    const before = document.title;
+    document.title = `Outbid · ${before.replace(/^Outbid · /, "")}`;
+    return () => { document.title = before.replace(/^Outbid · /, ""); };
+  }, [outbid?.lotId]);
+
   return (
     <div className="auc">
       <SiteNav tone="plain" />
       <ServiceGate service="auctions">
       <header className="auc-top">
         <div className="auc-kicker">{lots.some((l) => l.status === "live") ? "Live auction" : "Auction results"}</div>
-        <h1>Friday Evening Sale</h1>
+        <h1 data-auction-sale-name>{sale ?? "Friday Evening Sale"}</h1>
         <p>
           Timed bidding with reserves, {Math.round(BUYERS_PREMIUM * 100)}% buyer&apos;s premium, and
-          and two-minute anti-sniping, so late bids extend the clock. Every bid is recorded instantly.
+          two-minute anti-sniping, so late bids extend the clock. Every bid shows on every screen at once. You can
+          leave a maximum and let the system bid for you.
         </p>
+        {watching > 1 && (
+          <p className="mt-2 text-sm font-medium" data-auction-watching>
+            <span aria-hidden className="mr-1.5 inline-block h-2 w-2 bg-emerald-600 align-middle" />
+            {watching} people are in the room now
+          </p>
+        )}
         {!isLoading && lots.length > 0 && !lots.some((l) => l.status === "live") && (
           <p className="mt-2 text-sm font-medium">
             No lots are open for bidding right now. Results of the last sale are shown below; new lots appear here
@@ -119,6 +178,22 @@ function AuctionFloor() {
         )}
       </header>
 
+      {outbid && (
+        <div role="alert" data-outbid={outbid.lotId} className="sticky top-0 z-30 mx-auto mb-4 flex max-w-5xl flex-wrap items-center justify-between gap-3 border border-red-700 bg-red-50 px-4 py-3 text-sm text-red-950 shadow-md">
+          <span>
+            <b>You have been outbid</b> on {outbid.code}, &ldquo;{outbid.title}&rdquo;. Current bid {money(outbid.current)}.
+            {myMax?.[outbid.lotId] && myMax[outbid.lotId] < outbid.next ? ` Your maximum of ${money(myMax[outbid.lotId])} was passed.` : ""}
+          </span>
+          <span className="flex flex-wrap gap-2">
+            <button type="button" data-outbid-bid className="min-h-10 bg-red-700 px-4 font-semibold text-white" onClick={() => { setOpenId(outbid.lotId); setOutbid(null); }}>
+              Bid {money(outbid.next)}
+            </button>
+            <button type="button" data-outbid-close className="min-h-10 border border-red-700 px-3 font-medium" onClick={() => setOutbid(null)}>
+              Not now
+            </button>
+          </span>
+        </div>
+      )}
       {isLoading ? (
         <p className="p-8 text-center text-muted-foreground">Loading lots…</p>
       ) : !open ? (
@@ -173,6 +248,9 @@ function AuctionFloor() {
                 <div className="lot-est">
                   Est. {money(l.estimateLow)} – {money(l.estimateHigh)}
                 </div>
+                {l.status === "live" && myKeys[l.id] && l.leadingBidderId === myKeys[l.id] && (
+                  <div className="mt-1 text-xs font-semibold text-emerald-700" data-lot-leading={l.id}>✓ You are leading{myMax?.[l.id] ? ` · maximum ${money(myMax[l.id])}` : ""}</div>
+                )}
                 <div className="lot-bid-row">
                   <div>
                     <small>{l.bidCount ? "Current bid" : "Starting bid"}</small>
@@ -196,6 +274,9 @@ function AuctionFloor() {
           onRefresh={() => { refetch(); refetchStanding(); }}
           standing={standing ?? null}
           onStanding={() => refetchStanding()}
+          myMax={myMax?.[open.id] ?? null}
+          onMax={() => { void refetchMax(); }}
+          announce={announce}
         />
       )}
       </ServiceGate>
@@ -214,6 +295,9 @@ function LotDetail({
   onRefresh,
   standing,
   onStanding,
+  myMax,
+  onMax,
+  announce,
 }: {
   lot: LotRow;
   userId: string | null;
@@ -222,12 +306,22 @@ function LotDetail({
   onRefresh: () => void;
   standing: Standing | null;
   onStanding: () => void;
+  /** This bidder's standing maximum on this lot, if they left one. */
+  myMax: number | null;
+  onMax: () => void;
+  announce: (lotId: string) => void;
 }) {
   const qc = useQueryClient();
   const fetchBids = useServerFn(listLotBids);
   const bidFn = useServerFn(placeAuctionBid);
   const winCheckout = useServerFn(getAuctionWinCheckout);
   const payFn = useServerFn(initializePayment);
+  const setMaxFn = useServerFn(setAuctionMaxBid);
+  const clearMaxFn = useServerFn(clearAuctionMaxBid);
+  const [maxOpen, setMaxOpen] = useState(false);
+  const [maxValue, setMaxValue] = useState("");
+  const [maxMsg, setMaxMsg] = useState<string | null>(null);
+  const [maxBusy, setMaxBusy] = useState(false);
 
   const { data: bidData } = useQuery({
     queryKey: ["auction-bids", lot.id],
@@ -282,19 +376,51 @@ function LotDetail({
     setMsg(null);
     try {
       const res = await bidFn({ data: { lotId: lot.id, amount } });
+      const ahead = !!myKey && res.lot.leadingBidderId === myKey;
       setMsg(
-        res.extended
-          ? "Bid placed — lot extended by 2 minutes (anti-sniping)."
-          : "Bid placed successfully.",
+        !ahead
+          ? `Your bid was placed, but another bidder had left a higher maximum. The bid now stands at ${money(res.lot.currentBid)}.`
+          : res.extended
+            ? "Bid placed — lot extended by 2 minutes (anti-sniping)."
+            : "Bid placed successfully.",
       );
+      announce(lot.id);
       onRefresh();
       onStanding();
       qc.invalidateQueries({ queryKey: ["auction-bids", lot.id] });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Bid failed");
+      setMsg(niceBidError(e instanceof Error ? e.message : "Bid failed", money));
+      onRefresh();
     } finally {
       setBusy(false);
     }
+  };
+
+  // Leave a maximum: the system bids for this member, one step at a time, only as far as needed.
+  const saveMax = async () => {
+    if (!userId) { setMaxMsg("Sign in to leave a maximum."); return; }
+    const v = Math.round(Number(String(maxValue).replace(/[^0-9.]/g, "")));
+    const floor = leading ? lot.currentBid + 1 : min;
+    if (!Number.isFinite(v) || v < floor) { setMaxMsg(`Your maximum must be at least ${money(leading ? min : floor)}.`); return; }
+    setMaxBusy(true); setMaxMsg(null);
+    try {
+      const r = await setMaxFn({ data: { lotId: lot.id, maxAmount: v } });
+      setMaxOpen(false);
+      setMaxMsg(r.leading
+        ? `Maximum set at ${money(r.max)}. You are leading at ${money(r.currentBid)}.`
+        : `Maximum set at ${money(r.max)}, but another bidder's maximum is higher. The bid now stands at ${money(r.currentBid)}.`);
+      announce(lot.id); onMax(); onRefresh(); onStanding();
+      qc.invalidateQueries({ queryKey: ["auction-bids", lot.id] });
+    } catch (e) {
+      setMaxMsg(niceBidError(e instanceof Error ? e.message : "That did not save.", money));
+      onRefresh();
+    } finally { setMaxBusy(false); }
+  };
+  const removeMax = async () => {
+    setMaxBusy(true); setMaxMsg(null);
+    try { await clearMaxFn({ data: { lotId: lot.id } }); setMaxMsg("Maximum removed. Your bids so far stand."); onMax(); }
+    catch (e) { setMaxMsg(e instanceof Error ? e.message : "That did not save."); }
+    finally { setMaxBusy(false); }
   };
 
   const payHammer = async () => {
@@ -391,6 +517,51 @@ function LotDetail({
                   <button className="ld-place" disabled={leading || busy} onClick={submit}>
                     Place bid
                   </button>
+                </div>
+                <div className="mt-3 border border-border p-3 text-sm" data-max-bid data-max-state={myMax ? (leading ? "leading" : myMax >= min ? "set" : "passed") : "none"}>
+                  {myMax ? (
+                    <p data-max-now>
+                      Your maximum: <b>{money(myMax)}</b>.{" "}
+                      {leading ? "We bid for you, one step at a time, up to this." : myMax < min ? "The bidding has passed it." : "We will bid for you up to this."}
+                    </p>
+                  ) : (
+                    <p>
+                      <b>Cannot stay to the end?</b> Leave a maximum. We bid for you, only as much as needed, and never above it.
+                    </p>
+                  )}
+                  {!maxOpen ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" data-max-open disabled={maxBusy}
+                        onClick={() => { setMaxOpen(true); setMaxMsg(null); setMaxValue(String(Math.max(myMax ?? 0, min + increment(lot.currentBid || lot.startingBid)))); }}
+                        className="inline-flex min-h-10 items-center border border-foreground px-3 text-sm font-medium">
+                        {myMax ? "Change my maximum" : "Set a maximum bid"}
+                      </button>
+                      {myMax ? (
+                        <button type="button" data-max-clear disabled={maxBusy} onClick={removeMax} className="inline-flex min-h-10 items-center border border-border px-3 text-sm">
+                          Remove
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="mt-2" data-max-form>
+                      <label htmlFor={`max-${lot.id}`} className="block text-xs font-medium">Your maximum, in naira</label>
+                      <input id={`max-${lot.id}`} data-max-input type="number" inputMode="numeric" min={min} step={increment(lot.currentBid || lot.startingBid)} value={maxValue}
+                        onChange={(e) => setMaxValue(e.target.value)} className="mt-1 h-11 w-full border border-border bg-background px-3 text-base" />
+                      <p className="mt-1 text-xs text-muted-foreground" data-max-total>
+                        At this maximum the most you would pay is {money(buyersPremium(Math.round(Number(maxValue) || 0)).total)}, with the {Math.round(BUYERS_PREMIUM * 100)}% buyer&apos;s premium.
+                        Nobody else sees your maximum, not other bidders and not our team.
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button type="button" data-max-set disabled={maxBusy} onClick={saveMax} className="inline-flex min-h-10 items-center bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-60">
+                          {maxBusy ? "Saving…" : "Set maximum"}
+                        </button>
+                        <button type="button" data-max-cancel disabled={maxBusy} onClick={() => setMaxOpen(false)} className="inline-flex min-h-10 items-center border border-border px-3 text-sm">
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {maxMsg && <p role="status" data-max-msg className="mt-2 text-sm font-medium">{maxMsg}</p>}
                 </div>
               </>
             )}

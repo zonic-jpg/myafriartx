@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { money } from "@/lib/auction-engine";
 import { fetchAuctionAdmin, markDeposit, saveAuctionSettings, setBidderBlock, type AuctionAdmin } from "@/lib/auction-standing";
+import { saleName, setSaleName } from "@/lib/auction-live";
 
 /**
  * Admin > Auctions: cash-backed bidding. Switch deposits on or off, set where they start and how large they are,
@@ -53,6 +54,8 @@ export function AuctionDepositsAdmin() {
   if (data === null) return <p className="mt-6 text-sm text-destructive" data-auction-deposits="failed">The deposit settings could not be loaded. Please refresh.</p>;
 
   return (
+    <>
+    <SaleNameAdmin />
     <section className="mt-8 border border-border bg-card p-4 sm:p-5" data-auction-deposits>
       <h2 className="font-display text-xl">Cash-backed bidding</h2>
       <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
@@ -122,6 +125,39 @@ export function AuctionDepositsAdmin() {
           ))}
         </ul>
       )}
+    </section>
+    </>
+  );
+}
+
+/** The name shown at the top of the auction room. The team sets it for each sale. */
+function SaleNameAdmin() {
+  const [name, setName] = useState("");
+  const [saved, setSaved] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let off = false; saleName().then((n) => { if (!off) { setName(n); setSaved(n); } }); return () => { off = true; }; }, []);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (name.trim().length < 3) { setMsg("Give the sale a name of at least 3 letters."); return; }
+    setBusy(true); setMsg(null);
+    const r = await setSaleName(name);
+    setBusy(false);
+    if (!r.ok) { setMsg(r.message ?? "That did not save."); return; }
+    setSaved(r.name ?? name); setName(r.name ?? name); setMsg("Saved. The auction room now shows this name.");
+  };
+  return (
+    <section className="mt-8 border border-border bg-card p-4 sm:p-5" data-auction-sale>
+      <h2 className="font-display text-xl">Name of the sale</h2>
+      <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Shown as the heading of the auction room, for example &ldquo;New Year Evening Sale&rdquo;.</p>
+      <form onSubmit={save} noValidate className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <label htmlFor="sale-name" className={label}>Sale name</label>
+          <input id="sale-name" data-sale-name maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={input} />
+        </div>
+        <button type="submit" data-sale-save disabled={busy || name.trim() === saved.trim()} className={btn + " min-h-10"}>{busy ? "Saving…" : "Save name"}</button>
+      </form>
+      {msg && <p role="status" data-sale-msg className="mt-2 text-sm">{msg}</p>}
     </section>
   );
 }
