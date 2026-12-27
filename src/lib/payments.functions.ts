@@ -53,6 +53,24 @@ async function resolveAuthoritativeAmountNgn(
   metadata: Record<string, string>,
   userId: string,
 ): Promise<number> {
+  // A lounge sale: the buyer pays the price both sides agreed, into safekeeping.
+  // The amount, the seller and the listing come from the record, never from the page.
+  if (purpose === "artwork_purchase" && metadata.escrow === "true" && metadata.thread_id && !metadata.artwork_id) {
+    const { data: raw, error } = await admin.rpc("lounge_agreed", { p_thread: metadata.thread_id, p_user: userId });
+    if (error) throw new Error(/^[A-Z][^{}<>]{3,240}$/.test(error.message || "") ? error.message : "The agreed price could not be read. Please try again.");
+    const a = raw as { amount: number; currency: string; buyer_id: string; seller_id: string; listing_id: string; held: boolean };
+    if (a.buyer_id !== userId) throw new Error("Only the buyer pays into safekeeping.");
+    if (a.held) throw new Error("A payment is already being held for this piece.");
+    const amount = Number(a.amount);
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error("The agreed price could not be read. Please try again.");
+    metadata.seller_id = a.seller_id;
+    metadata.listing_id = a.listing_id;
+    const currency = String(a.currency ?? "NGN").trim().toUpperCase();
+    if (currency === "NGN") return Math.round(amount);
+    if (currency !== "USD") throw new Error(`This piece is priced in ${currency}, which cannot be paid for online yet.`);
+    return Math.round(amount * (await usdToNgnRate(admin)));
+  }
+
   if (purpose === "artwork_purchase") {
     const artworkId = metadata.artwork_id;
     if (!artworkId) throw new Error("artwork_id required");

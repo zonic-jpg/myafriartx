@@ -22,6 +22,16 @@ async function assertAdmin(userId: string) {
   if (!(await isAdmin(userId))) throw new Error("Forbidden: admin only");
 }
 
+/** How one member appears to another in the lounge: a steady code, never a name. */
+export function collectorCode(memberId: string | null | undefined): string {
+  const hex = String(memberId ?? "").replace(/[^0-9a-f]/gi, "");
+  return hex.length >= 4 ? `Collector ${hex.slice(-4).toUpperCase()}` : "Collector";
+}
+
+type LooseDb = { from: (t: string) => any; rpc: (f: string, a?: Record<string, unknown>) => any };
+/** A plain sentence from the database is shown as it is; anything else becomes a gentle fallback. */
+const plain = (m: string | undefined, fallback: string) => (/^[A-Z][^{}<>]{3,240}$/.test(m || "") ? (m as string) : fallback);
+
 async function getFeePercent(): Promise<number> {
   const { data } = await (await __get_admin())
     .from("app_settings")
@@ -51,13 +61,8 @@ export const listListings = createServerFn({ method: "GET" })
     if (data.type !== "all") q = q.eq("type", data.type);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
-    // attach display names
-    const ids = Array.from(new Set((rows ?? []).map((r) => r.member_id)));
-    const { data: profs } = ids.length
-      ? await (await __get_admin()).from("profiles").select("id, display_name").in("id", ids)
-      : { data: [] as { id: string; display_name: string | null }[] };
-    const nameById = new Map((profs ?? []).map((p) => [p.id, p.display_name]));
-    return (rows ?? []).map((r) => ({ ...r, member_name: nameById.get(r.member_id) ?? "Member" }));
+    // Owners are shown by a code, not by name: the lounge is discreet.
+    return (rows ?? []).map((r) => ({ ...r, member_name: collectorCode(r.member_id) }));
   });
 
 export const createListing = createServerFn({ method: "POST" })
@@ -153,9 +158,7 @@ export const listMyThreads = createServerFn({ method: "GET" })
             .select("id, title, type, price, currency")
             .in("id", listingIds)
         : Promise.resolve({ data: [] }),
-      otherIds.length
-        ? (await __get_admin()).from("profiles").select("id, display_name").in("id", otherIds)
-        : Promise.resolve({ data: [] }),
+      Promise.resolve({ data: otherIds.map((id) => ({ id, display_name: collectorCode(id) })) }),
     ]);
     const listingMap = new Map((listings ?? []).map((l) => [l.id, l]));
     const nameMap = new Map((profs ?? []).map((p) => [p.id, p.display_name]));
@@ -201,17 +204,25 @@ export const getThread = createServerFn({ method: "GET" })
         .maybeSingle(),
     ]);
     const otherId = thread.buyer_id === userId ? thread.seller_id : thread.buyer_id;
-    const { data: prof } = await (await __get_admin())
-      .from("profiles")
-      .select("display_name")
-      .eq("id", otherId)
-      .maybeSingle();
+    const { data: offerRows } = await (context.supabase as unknown as LooseDb)
+      .from("lounge_offers")
+      .select("id, from_id, to_id, amount, currency, status, created_at, decided_at")
+      .eq("thread_id", thread.id)
+      .order("created_at", { ascending: true })
+      .limit(200);
+    type OfferRow = { id: string; from_id: string; to_id: string; amount: number; currency: string; status: string; created_at: string; decided_at: string | null };
+    const offers = ((offerRows ?? []) as OfferRow[]).map((o) => ({ ...o, amount: Number(o.amount), mine: o.from_id === userId }));
     return {
-      thread: { ...thread, you_are: thread.buyer_id === userId ? "buyer" : "seller" },
+      thread: { ...thread, you_are: (thread.buyer_id === userId ? "buyer" : "seller") as "buyer" | "seller" },
+      me: userId,
       messages: (messages ?? []).map((m) => (m.deleted_at ? { ...m, body: "" } : m)),
       listing,
       broker_request: broker ?? null,
-      other_name: prof?.display_name ?? "Member",
+      other_name: collectorCode(otherId),
+      offers,
+      open_offer: offers.find((o) => o.status === "open") ?? null,
+      agreed: offers.find((o) => o.status === "accepted") ?? null,
+      fee_percent: await getFeePercent(),
     };
   });
 
@@ -238,14 +249,39 @@ export const deleteMessage = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const makeLoungeOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ thread_id: z.string().uuid(), amount: z.number().positive() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await (context.supabase as unknown as LooseDb).rpc("lounge_offer_make", { p_thread: data.thread_id, p_amount: data.amount });
+    if (error) throw new Error(plain(error.message, "Your offer could not be sent. Please try again."));
+    return { ok: true };
+  });
+
+export const answerLoungeOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ offer_id: z.string().uuid(), action: z.enum(["accept", "decline", "counter", "withdraw"]), amount: z.number().positive().optional() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await (context.supabase as unknown as LooseDb).rpc("lounge_offer_answer", {
+      p_offer: data.offer_id,
+      p_action: data.action,
+      p_amount: data.amount ?? null,
+    });
+    if (error) throw new Error(plain(error.message, "That could not be done. Please try again."));
+    return { ok: true };
+  });
+
 export const requestBrokerage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
     z
       .object({
         thread_id: z.string().uuid(),
-        transaction_amount: z.number().positive(),
-        currency: z.string().min(3).max(8).default("USD"),
+        // Kept so older pages still send well-formed requests; the agreed price is what is used.
+        transaction_amount: z.number().positive().optional(),
+        currency: z.string().min(3).max(8).optional(),
       })
       .parse(d),
   )
@@ -259,8 +295,15 @@ export const requestBrokerage = createServerFn({ method: "POST" })
     if (thread.buyer_id !== context.userId && thread.seller_id !== context.userId) {
       throw new Error("Forbidden");
     }
+    const { data: agreedRaw, error: agreedErr } = await ((await __get_admin()) as unknown as LooseDb).rpc("lounge_agreed", {
+      p_thread: thread.id,
+      p_user: context.userId,
+    });
+    if (agreedErr) throw new Error(plain(agreedErr.message, "Agree a price first. Make an offer, or accept the one you have received."));
+    const agreed = agreedRaw as { amount: number; currency: string };
+    const agreedAmount = Number(agreed.amount);
     const feePct = await getFeePercent();
-    const feeAmount = Math.round(data.transaction_amount * feePct) / 100;
+    const feeAmount = Math.round(agreedAmount * feePct) / 100;
     const { data: existing } = await (await __get_admin())
       .from("broker_requests")
       .select("id, status")
@@ -268,7 +311,7 @@ export const requestBrokerage = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .maybeSingle();
     if (existing && !["rejected", "closed"].includes(existing.status)) {
-      throw new Error("A brokerage request is already in progress for this thread.");
+      throw new Error("A safe handover has already been asked for on this piece.");
     }
     const { data: row, error } = await (
       await __get_admin()
@@ -280,9 +323,9 @@ export const requestBrokerage = createServerFn({ method: "POST" })
         requester_id: context.userId,
         status: "requested",
         fee_percent: feePct,
-        transaction_amount: data.transaction_amount,
+        transaction_amount: agreedAmount,
         fee_amount: feeAmount,
-        currency: data.currency,
+        currency: agreed.currency,
       })
       .select("id")
       .single();
