@@ -18,6 +18,7 @@ import {
 import { useAuctionRoom, outbidSignal, readLeads, writeLeads, myMaxBids, saleName, niceBidError } from "@/lib/auction-live";
 import { initializePayment } from "@/lib/payments.functions";
 import { BidderLimit } from "@/components/BidderLimit";
+import { AuctionGuide } from "@/components/AuctionGuide";
 import { dueAfterDeposit, fetchStanding, settleFromDeposit, type Standing } from "@/lib/auction-standing";
 import { localImageForKey } from "@/lib/local-image-assets";
 import {
@@ -154,10 +155,9 @@ function AuctionFloor() {
       <header className="auc-top">
         <div className="auc-kicker">{lots.some((l) => l.status === "live") ? "Live auction" : "Auction results"}</div>
         <h1 data-auction-sale-name>{sale ?? "Friday Evening Sale"}</h1>
-        <p>
-          Timed bidding with reserves, {Math.round(BUYERS_PREMIUM * 100)}% buyer&apos;s premium, and
-          two-minute anti-sniping, so late bids extend the clock. Every bid shows on every screen at once. You can
-          leave a maximum and let the system bid for you.
+        <p data-auction-intro>
+          Bid on original African art. Every lot has a clock, and the highest bid when the clock stops wins.
+          You always see the full amount you would pay before you bid.
         </p>
         {watching > 1 && (
           <p className="mt-2 text-sm font-medium" data-auction-watching>
@@ -181,6 +181,7 @@ function AuctionFloor() {
         )}
       </header>
 
+      <AuctionGuide signedIn={!!userId} hasWon={toPay.length > 0} />
       {outbid && (
         <div role="alert" data-outbid={outbid.lotId} className="sticky top-0 z-30 mx-auto mb-4 flex max-w-5xl flex-wrap items-center justify-between gap-3 border border-red-700 bg-red-50 px-4 py-3 text-sm text-red-950 shadow-md">
           <span>
@@ -242,14 +243,14 @@ function AuctionFloor() {
                       ? "No sale"
                       : owesPayment(l, myKeys[l.id])
                         ? "You won · pay now"
-                        : l.status}
+                        : statusWord(l.status)}
                 </span>
               </div>
               <div className="lot-body">
                 <div className="lot-artist">{l.artist}</div>
                 <div className="lot-title">{l.title}</div>
                 <div className="lot-est">
-                  Est. {money(l.estimateLow)} – {money(l.estimateHigh)}
+                  Expected price {money(l.estimateLow)} – {money(l.estimateHigh)}
                 </div>
                 {l.status === "live" && myKeys[l.id] && l.leadingBidderId === myKeys[l.id] && (
                   <div className="mt-1 text-xs font-semibold text-emerald-700" data-lot-leading={l.id}>✓ You are leading{myMax?.[l.id] ? ` · maximum ${money(myMax[l.id])}` : ""}</div>
@@ -260,7 +261,7 @@ function AuctionFloor() {
                     <b>{money(l.bidCount ? l.currentBid : l.startingBid)}</b>
                   </div>
                   <div className="lot-time">
-                    {l.status === "live" ? countdown(l.endsAt) : l.status === "passed" ? "No sale" : l.status}
+                    {l.status === "live" ? countdown(l.endsAt) : statusWord(l.status)}
                   </div>
                 </div>
               </div>
@@ -287,6 +288,10 @@ function AuctionFloor() {
     </div>
   );
 }
+
+/** Plain words for where a lot stands. */
+const statusWord = (s: string) =>
+  s === "sold" ? "Sold" : s === "passed" ? "No sale" : s === "upcoming" ? "Opens soon" : s === "live" ? "Live" : s;
 
 const payBy = (ms: number) =>
   new Date(ms).toLocaleString("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -357,8 +362,10 @@ function LotDetail({
   }, [userId, lot.id]);
   const leading = !!myKey && lot.leadingBidderId === myKey;
   const met = reserveMet(lot);
-  const prem = buyersPremium(lot.currentBid || lot.startingBid);
   const closed = lot.status === "sold" || lot.status === "passed" || Date.now() >= lot.endsAt;
+  // While bidding is open the bar shows what the bid about to be placed would cost in full; for the leader,
+  // and once the lot has closed, it shows the cost at the bid that stands.
+  const prem = buyersPremium(closed || leading ? lot.currentBid || lot.startingBid : amount);
   const bids: Bid[] = bidData ?? [];
   // The clock has run out but the result is not in yet: fetch it straight away (and again every few
   // seconds) so the winner sees "Pay for painting" at once instead of after a manual refresh.
@@ -388,8 +395,8 @@ function LotDetail({
         !ahead
           ? `Your bid was placed, but another bidder had left a higher maximum. The bid now stands at ${money(res.lot.currentBid)}.`
           : res.extended
-            ? "Bid placed — lot extended by 2 minutes (anti-sniping)."
-            : "Bid placed successfully.",
+            ? "Bid placed. It came in the last two minutes, so two minutes were added to the clock."
+            : "Bid placed. You are the highest bidder.",
       );
       announce(lot.id);
       onRefresh();
@@ -489,7 +496,7 @@ function LotDetail({
             </div>
             <div className="ld-row sub">
               <span className={`reserve ${met ? "met" : ""}`}>
-                {met ? "Reserve met" : "Reserve not met"}
+                {met ? "Seller's minimum price reached" : "Below the seller's minimum price"}
               </span>
               <b className={closed ? "" : "live-time"}>
                 {closed ? "Closed" : countdown(lot.endsAt)}
@@ -555,7 +562,7 @@ function LotDetail({
                       <input id={`max-${lot.id}`} data-max-input type="number" inputMode="numeric" min={min} step={increment(lot.currentBid || lot.startingBid)} value={maxValue}
                         onChange={(e) => setMaxValue(e.target.value)} className="mt-1 h-11 w-full border border-border bg-background px-3 text-base" />
                       <p className="mt-1 text-xs text-muted-foreground" data-max-total>
-                        At this maximum the most you would pay is {money(buyersPremium(Math.round(Number(maxValue) || 0)).total)}, with the {Math.round(BUYERS_PREMIUM * 100)}% buyer&apos;s premium.
+                        At this maximum the most you would pay is {money(buyersPremium(Math.round(Number(maxValue) || 0)).total)}, including the {Math.round(BUYERS_PREMIUM * 100)}% auction fee.
                         Nobody else sees your maximum, not other bidders and not our team.
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -596,11 +603,11 @@ function LotDetail({
                   {busy ? "Opening payment…" : owed.due === 0 ? "Settle from my deposit" : `Pay for painting (${money(owed.due)})`}
                 </button>
                 <p className="mt-2 text-xs opacity-80">
-                  Winning bid {money(prem.hammer)} plus {Math.round(BUYERS_PREMIUM * 100)}% buyer&apos;s premium{" "}
+                  Winning bid {money(prem.hammer)} plus {Math.round(BUYERS_PREMIUM * 100)}% auction fee{" "}
                   {money(prem.premium)}.{" "}
                   {owed.deposit > 0 ? <span data-auction-deposit-used>Less your deposit of {money(owed.deposit)}. </span> : null}
                   {lot.paymentDueAt
-                    ? `Please pay by ${payBy(lot.paymentDueAt)}. After that the lot is released.`
+                    ? `Please pay by ${payBy(lot.paymentDueAt)}. After that the work is no longer held for you.`
                     : ""}
                 </p>
               </div>
@@ -621,8 +628,8 @@ function LotDetail({
             {lot.status === "passed" && (
               <div className="ld-msg" data-auction-outcome="no-sale">
                 {leading
-                  ? "Bidding closed below the seller's reserve price, so there was no sale. You have nothing to pay."
-                  : "No sale. Bidding closed without reaching the seller's reserve price."}
+                  ? "Bidding ended below the seller's minimum price, so there was no sale. You have nothing to pay."
+                  : "No sale. Bidding ended below the seller's minimum price."}
               </div>
             )}
 
@@ -630,9 +637,12 @@ function LotDetail({
 
             <div className="ld-premium">
               <div className="ld-row total">
-                <span>{won ? "Total to pay" : closed ? "Total with buyer's premium" : "Total to pay (if you win)"}</span>
+                <span>{won ? "Total to pay" : closed ? "Total with the auction fee" : leading ? "You pay, if you win at this bid" : "You pay, if you win with this bid"}</span>
                 <b>{money(prem.total)}</b>
               </div>
+              <p className="mt-1 text-xs text-zinc-600" data-total-breakdown>
+                Bid {money(prem.hammer)} + {Math.round(BUYERS_PREMIUM * 100)}% auction fee {money(prem.premium)}
+              </p>
             </div>
           </div>
 
