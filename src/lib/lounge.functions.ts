@@ -300,8 +300,11 @@ export const requestBrokerage = createServerFn({ method: "POST" })
       p_user: context.userId,
     });
     if (agreedErr) throw new Error(plain(agreedErr.message, "Agree a price first. Make an offer, or accept the one you have received."));
-    const agreed = agreedRaw as { amount: number; currency: string };
-    const agreedAmount = Number(agreed.amount);
+    const agreed = agreedRaw as { amount: number; currency: string } | null;
+    const agreedAmount = Number(agreed?.amount);
+    if (!agreed || !Number.isFinite(agreedAmount) || agreedAmount <= 0) {
+      throw new Error("Agree a price first. Make an offer, or accept the one you have received.");
+    }
     const feePct = await getFeePercent();
     const feeAmount = Math.round(agreedAmount * feePct) / 100;
     const { data: existing } = await (await __get_admin())

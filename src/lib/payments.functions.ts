@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getArtistSubaccountForCheckout } from "@/lib/subaccounts.functions";
 import { settlementChargeNgn } from "@/lib/auction-engine";
+import { stampPaymentMetadata } from "@/lib/payment-metadata";
 
 const __get_admin = () =>
   import("@/integrations/supabase/client.server").then((m) => m.supabaseAdmin);
@@ -317,6 +318,8 @@ export const initializePayment = createServerFn({ method: "POST" })
       data.metadata,
       context.userId,
     );
+    // Drop client keys that would make fulfillment attach this charge to a lounge hold.
+    data.metadata = stampPaymentMetadata(data.purpose, data.metadata);
 
     // High-value escrow requires a verified identity (threshold in app_settings).
     if (data.metadata.escrow === "true") {
