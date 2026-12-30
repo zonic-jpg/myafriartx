@@ -625,3 +625,10 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 :focus:not(:focus-visible){outline:none}
 @media (hover:none) and (pointer:coarse){input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),select,textarea{font-size:max(16px,1em)!important}}
 }
+
+/* Finger-size controls on touch screens (phones and tablets). Nothing here applies with a mouse. */
+@media (pointer:coarse){
+html nav a.text-sm.font-semibold,html nav button.text-sm.font-semibold,html footer a,html footer button{min-height:40px;align-content:center}
+html button.h-9.w-9,html a.h-9.w-9,html [role="dialog"] button,html .fixed>button.absolute{min-width:44px;min-height:44px}
+html nav button.inline-flex{min-height:44px}
+}
