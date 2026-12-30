@@ -632,3 +632,10 @@ html nav a.text-sm.font-semibold,html nav button.text-sm.font-semibold,html foot
 html button.h-9.w-9,html a.h-9.w-9,html [role="dialog"] button,html .fixed>button.absolute{min-width:44px;min-height:44px}
 html nav button.inline-flex{min-height:44px}
 }
+
+/* Finger-size controls, second pass: short words, logos and text links. Touch screens only. */
+@media (pointer:coarse){
+html nav a.text-sm.font-semibold,html nav button.text-sm.font-semibold{min-width:44px}
+html header a.truncate.font-display,html header a.text-sm.font-semibold.underline{min-height:44px;align-content:center}
+html a.flex.items-center.gap-2{min-height:44px}
+}
