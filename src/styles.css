@@ -628,7 +628,7 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 
 /* Finger-size controls on touch screens (phones and tablets). Nothing here applies with a mouse. */
 @media (pointer:coarse){
-html nav a.text-sm.font-semibold,html nav button.text-sm.font-semibold,html footer a,html footer button{min-height:40px;align-content:center}
+html nav a.text-sm.font-semibold,html nav button.text-sm.font-semibold,html footer a,html footer button{min-height:40px;align-content:center;padding-block:max(0px,calc((44px - 1lh)/2))}
 html button.h-9.w-9,html a.h-9.w-9,html [role="dialog"] button,html .fixed>button.absolute{min-width:44px;min-height:44px}
 html nav button.inline-flex{min-height:44px}
 }
@@ -636,6 +636,6 @@ html nav button.inline-flex{min-height:44px}
 /* Finger-size controls, second pass: short words, logos and text links. Touch screens only. */
 @media (pointer:coarse){
 html nav a.text-sm.font-semibold,html nav button.text-sm.font-semibold{min-width:44px}
-html header a.truncate.font-display,html header a.text-sm.font-semibold.underline{min-height:44px;align-content:center}
+html header a.truncate.font-display,html header a.text-sm.font-semibold.underline{min-height:44px;align-content:center;padding-block:max(0px,calc((44px - 1lh)/2))}
 html a.flex.items-center.gap-2{min-height:44px}
 }
