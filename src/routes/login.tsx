@@ -86,7 +86,10 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   // Artists can say so when they sign up. Their name and country are carried to "My artist profile".
-  const [isArtist, setIsArtist] = useState(false);
+  // Everyone says how they will use MyAfriArt when they sign up; only the few details that role needs are asked.
+  const [role, setRole] = useState<"" | "collector" | "artist" | "gallery">("");
+  const [galleryName, setGalleryName] = useState("");
+  const isArtist = role === "artist";
   const [artistName, setArtistName] = useState("");
   const [artistCountry, setArtistCountry] = useState("");
   const [loading, setLoading] = useState(false);
@@ -228,14 +231,24 @@ function LoginPage() {
       // Normal Supabase email/password auth for everyone, owner included.
       // Email confirmation stays ON; no password is stored or hardcoded.
       if (mode === "signup") {
+        if (!role) {
+          setFormErr("Choose how you will use MyAfriArt: collector, artist or gallery.");
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/login`,
-            ...(isArtist && artistName.trim().length >= 2
-              ? { data: { artist_name: artistName.trim().slice(0, 160), artist_country: artistCountry } }
-              : {}),
+            data: {
+              signup_role: role,
+              ...(isArtist && artistName.trim().length >= 2
+                ? { artist_name: artistName.trim().slice(0, 160), artist_country: artistCountry }
+                : {}),
+              ...(role === "gallery" && galleryName.trim().length >= 2
+                ? { gallery_name: galleryName.trim().slice(0, 160), gallery_country: artistCountry }
+                : {}),
+            },
           },
         });
         if (error) throw error;
@@ -409,10 +422,49 @@ function LoginPage() {
           </div>
           {mode === "signup" && (
             <div className="rounded-md border border-border p-3" data-signup-artist>
-              <label className="flex cursor-pointer items-center gap-3 text-sm">
-                <input type="checkbox" className="h-4 w-4 accent-primary" data-signup-artist-tick checked={isArtist} onChange={(e) => setIsArtist(e.target.checked)} />
-                <span>I am an artist and will upload my own work</span>
-              </label>
+              <fieldset data-signup-role>
+                <legend className="text-xs uppercase tracking-wider text-muted-foreground">I am joining as</legend>
+                <div className="mt-2 space-y-2">
+                  {([
+                    ["collector", "A collector or buyer", "Browse, bid and buy. Nothing more to fill in."],
+                    ["artist", "An artist", "I will upload my own work."],
+                    ["gallery", "A gallery or dealer", "I show or sell work by artists."],
+                  ] as const).map(([value, label, hint]) => (
+                    <label key={value} className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm">
+                      <input
+                        type="radio"
+                        name="signup-role"
+                        className="mt-1 h-4 w-4 accent-primary"
+                        data-signup-role-option={value}
+                        {...(value === "artist" ? { "data-signup-artist-tick": true } : {})}
+                        checked={role === value}
+                        onChange={() => setRole(value)}
+                      />
+                      <span>
+                        <span className="font-medium">{label}</span>
+                        <span className="block text-xs text-muted-foreground">{hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {role === "gallery" && (
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="su-gallery-name">Gallery name</label>
+                    <input id="su-gallery-name" data-signup-gallery-name value={galleryName} maxLength={160} onChange={(e) => setGalleryName(e.target.value)}
+                      placeholder="The name of your gallery or business" className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="text-xs uppercase tracking-wider text-muted-foreground" htmlFor="su-gallery-country">Country</label>
+                    <select id="su-gallery-country" data-signup-gallery-country value={artistCountry} onChange={(e) => setArtistCountry(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                      <option value="">Choose a country</option>
+                      {AFRICA.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                </div>
+              )}
               {isArtist && (
                 <div className="mt-3 space-y-3">
                   <div>
