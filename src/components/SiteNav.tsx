@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { recordEntryClick } from "@/lib/entry-clicks.functions";
@@ -270,7 +270,50 @@ export function SiteNav({
           <div className="flex items-center gap-2 md:hidden">{right}</div>
         </div>
       </header>
+      <ArtBand />
       <NavDrawer open={open} onClose={() => setOpen(false)} />
     </>
+  );
+}
+
+// A band of abstract shapes under the menu on every inner page: this is an art portal, and it should
+// look like one. Drawn in code (no picture to load), it fills its strip at any width, and each part of
+// the site gets its own colours. Decorative only, so screen readers skip it.
+const ART_PALETTES: [string, string, string, string, string][] = [
+  ["#1f1147", "#c2267d", "#f2a71b", "#1e8a7a", "#f6efe2"],
+  ["#3b1d0f", "#d9572b", "#f2c14e", "#2b3a8c", "#f6efe2"],
+  ["#0f2f2c", "#1e8a7a", "#e8452c", "#f2a71b", "#f6efe2"],
+  ["#2a0f2e", "#7b2cbf", "#ff7a00", "#00a6a6", "#f6efe2"],
+];
+
+function ArtBand() {
+  const path = useRouterState({ select: (st) => st.location.pathname });
+  if (path === "/" || /^\/admin(\/|$)/.test(path)) return null;
+  const seg = path.split("/")[1] || "";
+  let n = 0;
+  for (let i = 0; i < seg.length; i++) n = (n * 31 + seg.charCodeAt(i)) >>> 0;
+  const [a, b, c, d, e] = ART_PALETTES[n % ART_PALETTES.length];
+  return (
+    <div className="art-band" aria-hidden="true" data-art-band>
+      <svg viewBox="0 0 1200 64" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" focusable="false">
+        <rect width="1200" height="64" fill={a} />
+        <rect width="150" height="64" fill={b} />
+        <circle cx="150" cy="64" r="46" fill={c} />
+        <circle cx="150" cy="64" r="24" fill={a} />
+        <path d="M230 64 L290 0 L350 64 Z" fill={d} />
+        <rect x="350" width="90" height="64" fill={e} />
+        <path d="M368 0V64M386 0V64M404 0V64M422 0V64" stroke={a} strokeWidth="6" />
+        <circle cx="520" cy="0" r="50" fill={b} />
+        <circle cx="520" cy="0" r="26" fill={c} />
+        <rect x="600" width="120" height="64" fill={c} />
+        <path d="M600 64 L660 8 L720 64 Z" fill={a} />
+        <path d="M740 44 q20 -36 40 0 t40 0 t40 0 t40 0" fill="none" stroke={e} strokeWidth="6" strokeLinecap="round" />
+        <rect x="930" width="70" height="64" fill={d} />
+        <circle cx="965" cy="32" r="16" fill={e} />
+        <path d="M1000 0 L1090 64 L1000 64 Z" fill={b} />
+        <circle cx="1140" cy="64" r="44" fill={c} />
+        <circle cx="1140" cy="64" r="20" fill={e} />
+      </svg>
+    </div>
   );
 }

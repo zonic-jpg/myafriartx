@@ -639,3 +639,9 @@ html nav a.text-sm.font-semibold,html nav button.text-sm.font-semibold{min-width
 html header a.truncate.font-display,html header a.text-sm.font-semibold.underline{min-height:44px;align-content:center;padding-block:max(0px,calc((44px - 1lh)/2))}
 html a.flex.items-center.gap-2{min-height:44px}
 }
+
+/* Abstract art band under the menu on inner pages. */
+.art-band{height:64px;width:100%;overflow:hidden;line-height:0}
+.art-band svg{display:block;width:100%;height:100%}
+@media (max-width:640px){.art-band{height:44px}}
+@media print{.art-band{display:none}}
